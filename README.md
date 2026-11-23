@@ -7,11 +7,13 @@ and paying the rent on Friday.
 
 CIS 2103 Object-Oriented Programming, final project.
 
-> **Status:** environment setup. Gameplay has not been implemented yet.
+> **Status:** development environment ready. Gameplay is implemented after the design check.
 
 ## Team
 
-- TODO: add member names and roles
+| Member | Role |
+|---|---|
+| TODO | |
 
 ## Built with
 
@@ -20,27 +22,85 @@ CIS 2103 Object-Oriented Programming, final project.
 | C# | 14 | Programming language |
 | .NET SDK | 10.0 | Compiles and runs the C# code |
 | Godot Engine (.NET build) | 4.7.2 | Game engine: window, scenes, sprites, input |
+| xUnit | 2.9 | Unit tests for the game logic |
 
 ## Requirements to run from source
 
 1. Windows 10/11 (64-bit)
 2. [.NET SDK 10.0](https://dotnet.microsoft.com/download)
-3. [Godot 4.7.2, **.NET** build](https://godotengine.org/download/windows/) (the standard build cannot run C#)
+3. [Godot 4.7.2, **.NET** build](https://godotengine.org/download/windows/). The standard build cannot run C#, and the Steam or Epic versions don't include C#.
 
 ## How to run
 
-TODO: filled in once the Godot project is created.
+**From Godot (simplest)**
+
+1. Open Godot, choose **Import**, and select `game/project.godot`.
+2. Press **F5**. Godot builds the C# code and starts the game.
+
+**From VS Code (with debugging)**
+
+1. Set a user environment variable `GODOT4` to the full path of the Godot .NET `.exe`, then restart VS Code completely.
+2. Open the repository folder in VS Code.
+3. Run and Debug (`Ctrl+Shift+D`) → **Play Siomaian** → **F5**. Breakpoints work in both `game/views/` and `src/Siomaian.Core/`.
+
+**Tests**
+
+The logic tests run on GitHub Actions after every push (see the **Actions** tab).
+On a PC without Smart App Control, they also run locally:
+
+```
+dotnet test tests/Siomaian.Core.Tests
+```
 
 ## Project structure
 
-TODO: filled in once the folders are created.
+```
+Siomaian/
+├── game/                    Godot project: scenes, view scripts, assets
+│   ├── scenes/              .tscn scene files
+│   ├── views/               C# scripts attached to scenes (display only, no game rules)
+│   └── assets/              exported sprites, fonts, audio
+├── src/Siomaian.Core/       Plain C# game logic, no Godot reference
+├── tests/                   xUnit tests for Siomaian.Core
+├── art-source/              editable art files (.aseprite, .pxo)
+└── docs/                    design and project documentation
+```
+
+**Architecture rule:** all game rules live in `Siomaian.Core`, which does not
+reference Godot. The `game/views` scripts only show things on screen and pass
+player input to the logic. The display layer *asks*, the logic layer
+*decides*, and the display layer *shows* the result.
+
+## Documentation
+
+| Document | Purpose |
+|---|---|
+| [docs/pitch.md](docs/pitch.md) | Approved pitch and any later scope changes |
+| [docs/class-diagram.md](docs/class-diagram.md) | Class diagram (design check, then final version) |
+| [docs/oop-map.md](docs/oop-map.md) | Where each OOP concept appears in the code |
+| [docs/progress-log.md](docs/progress-log.md) | Check-ins and instructor feedback |
+| [docs/testing-notes.md](docs/testing-notes.md) | Tests, play tests and known bugs |
+| [docs/art-workflow.md](docs/art-workflow.md) | How pixel art gets into the game |
+| [docs/ai-usage.md](docs/ai-usage.md) | AI usage disclosure |
+
+## Working on the project
+
+- `main` must always open and run.
+- New work goes on a branch (`feature/prep-phase`, `fix/steamer-timer`, `docs/class-diagram`), merged through a pull request.
+- Commit messages start with a type: `feat:`, `fix:`, `docs:`, `test:`, `chore:`.
+- Each check-in is tagged: `design-check`, `progress-1`, `progress-2`, `final`.
+- Never commit `.godot/`, `bin/`, `obj/`, exported builds or save files (see `.gitignore`).
 
 ## Libraries and third-party assets
 
 Every library, font, sound or image not made by the team is listed here
 with its license.
 
-- Godot Engine 4.7.2 (MIT License)
+| Name | Used for | License |
+|---|---|---|
+| Godot Engine 4.7.2 | Game engine | MIT |
+| xUnit 2.9 and xunit.runner.visualstudio | Unit tests (test project only, not shipped in the game) | Apache-2.0 |
+| Microsoft.NET.Test.Sdk | Runs the unit tests (test project only) | MIT |
 
 ## AI usage
 

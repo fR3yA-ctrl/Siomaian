@@ -1,0 +1,25 @@
+# CIS 2103 Final Project Pitch: Idea 1
+
+| Item | Your answer |
+|---|---|
+| **Project title** | *Siomaian*: a siomai stall simulator |
+| **Type** | Game (2D simulation) |
+| **Language and framework** | C# (.NET 8) with Godot 4 (.NET edition); pixel art in Aseprite |
+| **Problem or purpose** | A short, cozy 2D game about running a siomai stall in front of a college. Each day you prep the stall, open it, serve customers and get to know your regulars. Anyone at the demo fair can learn it in under a minute. <br><br>**Goal:** stay in business for one school week (Monday to Friday). You lose if your reputation drops to 0, or if you can't pay the rent on Friday. |
+| **Target users** | Casual players and students who want a short, relaxing game, and players who like Filipino street food |
+| **Must-have features** | 1. **Prep phase:** slice calamansi, refill the soy sauce and steam the siomai. Steaming runs on a timer, and undercooked or overcooked siomai lowers customer satisfaction. The stall can't open until every prep task is done. <br>2. **Service phase:** take orders and serve siomai with calamansi, soy sauce and chili sauce. Each order uses up prepped supplies, so weak prep means running out mid-service and losing customers. <br>3. **Customers:** 3 customer types, each with different patience, orders and reactions. Unhappy customers lower your reputation (0 to 100). <br>4. **Regulars:** 3 recurring regulars. Their dialogue moves forward over the week through a friendship counter (about 6 lines each). <br>5. **Day cycle:** Prep → Open → Close, then an end-of-day summary showing earnings, customers served and tips. Each day lasts about 3 to 4 minutes. <br>6. **One-week run:** Day 1 is a tutorial that can't be lost. On Friday you pay the rent and get a week wrap-up screen, or you can't pay and get the "kicked out" ending. <br>7. **Save/load:** progress is saved automatically at the end of each day. |
+| **Nice-to-have features** | • **More content:** more weeks (up to a full semester with events like exam week), new menu items (shrimp siomai, Japanese siomai, gulaman) <br>• **Gameplay:** stall upgrades (bigger steamer, faster cooking), weather events (rain brings more customers), branching dialogue choices <br>• **Polish:** drag-and-drop order building with animations, background music and sound effects |
+| **OOP ideas (rough)** | **Inheritance and polymorphism** <br>• `abstract Customer` → `StudentCustomer`, `ManongCustomer`, `RushedWorker` (the 3 types), plus `RegularSuki` for regulars. Each overrides `GetPatience()`, `PlaceOrder()`, `ReactToOrder()` and `GetDialogue()`. <br>• `abstract PrepTask` → `SliceCalamansiTask`, `RefillSoySauceTask`, `SteamSiomaiTask`. Each overrides `Perform()` and `IsComplete()`. The prep phase loops through a `List<PrepTask>`. <br>• `abstract Condiment` → `Calamansi` (counted in halves), `SoySauce` (container level). Chili sauce is unlimited, so it isn't tracked. <br>• `abstract MenuItem` → `PorkSiomai` for the prototype. `ShrimpSiomai` and `JapaneseSiomai` can be added later without changing `Order`. <br><br>**Interfaces** <br>• `ICookable` (steaming state: raw, cooked, overcooked) for siomai in the `Steamer` <br>• `ISaveable` for anything written to the save file (`Wallet`, `Inventory`, regulars' friendship levels) <br><br>**Composition** <br>• `Stall` has a `Steamer`, an `Inventory`, a `Wallet` and a `List<Condiment>`. `Order` has a `List<MenuItem>`. <br><br>**Encapsulation** <br>• Money and stock can't go negative, soy sauce can't go past its container's capacity, and patience and reputation are clamped to 0 to 100. <br><br>**Managers** <br>• `DayManager` (switches between Prep, Open and Close), `DialogueManager`, `SaveManager` <br><br>**Custom exceptions** <br>• `OutOfStockException` (an order needs supplies you don't have) <br>• `InsufficientFundsException` (you can't pay Friday's rent, which triggers the "kicked out" ending) |
+| **Data storage** | One JSON save file holding the day number, money, reputation, inventory and each regular's friendship level. It's written automatically at the end of each day. |
+| **Biggest risk** | Learning Godot and drawing the pixel art in time. <br><br>**Fallback:** <br>• All game logic lives in plain C# classes that don't depend on Godot. If Godot slows me down, I can switch to WinForms (buttons, a timer, simple images), and only the display changes. <br>• Placeholder art (colored shapes) until the gameplay works, so art never holds up a check-in. <br>• Dialogue is capped at 3 regulars × about 6 lines, so writing doesn't take over the schedule. |
+
+---
+
+## Changes since approval
+
+The pitch above is kept exactly as approved. Any change to scope, features or tools is recorded here with its date and reason, so the agreed scope stays clear.
+
+| Date | Change | Reason | Approved by instructor? |
+|---|---|---|---|
+| 2026-11-23 | .NET 8 → **.NET 10** (tool version only, no scope change) | .NET 8 reached end of support on 2026-11-10; Godot 4.7 supports .NET 8 or later | To mention at the design check |
+| | *Scope changes from the approval, if any* | | |
