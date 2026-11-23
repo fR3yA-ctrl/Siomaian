@@ -71,6 +71,17 @@ reference Godot. The `game/views` scripts only show things on screen and pass
 player input to the logic. The display layer *asks*, the logic layer
 *decides*, and the display layer *shows* the result.
 
+`Siomaian.Core` is built and tested as its own project, without Godot. The
+game compiles Core's source files into its own assembly (see
+`game/Siomaian.csproj`) instead of shipping a separate DLL, because Windows
+Smart App Control blocks separate unsigned DLLs in the exported game.
+
+## Exporting a playable build
+
+1. Install the Godot 4.7.2 **.NET** export templates (Editor → Manage Export Templates).
+2. Project → Export → **Windows Desktop** → Export Project. The build goes to `builds/windows/`, which is not committed.
+3. Share builds through GitHub Releases, not commits.
+
 ## Documentation
 
 | Document | Purpose |

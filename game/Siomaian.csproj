@@ -1,9 +1,21 @@
 <Project Sdk="Godot.NET.Sdk/4.7.2">
-  <ItemGroup>
-    <ProjectReference Include="..\src\Siomaian.Core\Siomaian.Core.csproj" />
-  </ItemGroup>
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <EnableDynamicLoading>true</EnableDynamicLoading>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
   </PropertyGroup>
+
+  <!--
+    The game logic lives in its own project, src/Siomaian.Core (no Godot
+    reference; built and tested on its own, also on GitHub).
+    Its source files are compiled into this game assembly instead of being
+    shipped as a separate Siomaian.Core.dll, because Windows Smart App
+    Control blocks separate unsigned DLLs in the exported game.
+  -->
+  <ItemGroup>
+    <Compile Include="..\src\Siomaian.Core\**\*.cs"
+             Exclude="..\src\Siomaian.Core\bin\**;..\src\Siomaian.Core\obj\**"
+             LinkBase="Core" />
+  </ItemGroup>
 </Project>
