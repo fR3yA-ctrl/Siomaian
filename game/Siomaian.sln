@@ -2,11 +2,15 @@
 # Visual Studio 2012
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Siomaian", "Siomaian.csproj", "{815F2299-1754-49A6-A974-080A0780B9E6}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Siomaian.Core", "..\src\Siomaian.Core\Siomaian.Core.csproj", "{9FA7BCCE-BF1A-413D-AB5D-546F92194694}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Siomaian.Core.Tests", "..\tests\Siomaian.Core.Tests\Siomaian.Core.Tests.csproj", "{4157C71F-1BB4-44E1-AB36-C7EB9ED55079}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
-	Debug|Any CPU = Debug|Any CPU
-	ExportDebug|Any CPU = ExportDebug|Any CPU
-	ExportRelease|Any CPU = ExportRelease|Any CPU
+		Debug|Any CPU = Debug|Any CPU
+		ExportDebug|Any CPU = ExportDebug|Any CPU
+		ExportRelease|Any CPU = ExportRelease|Any CPU
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
 		{815F2299-1754-49A6-A974-080A0780B9E6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
@@ -15,5 +19,14 @@ Global
 		{815F2299-1754-49A6-A974-080A0780B9E6}.ExportDebug|Any CPU.Build.0 = ExportDebug|Any CPU
 		{815F2299-1754-49A6-A974-080A0780B9E6}.ExportRelease|Any CPU.ActiveCfg = ExportRelease|Any CPU
 		{815F2299-1754-49A6-A974-080A0780B9E6}.ExportRelease|Any CPU.Build.0 = ExportRelease|Any CPU
+		{9FA7BCCE-BF1A-413D-AB5D-546F92194694}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9FA7BCCE-BF1A-413D-AB5D-546F92194694}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9FA7BCCE-BF1A-413D-AB5D-546F92194694}.ExportDebug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9FA7BCCE-BF1A-413D-AB5D-546F92194694}.ExportDebug|Any CPU.Build.0 = Debug|Any CPU
+		{9FA7BCCE-BF1A-413D-AB5D-546F92194694}.ExportRelease|Any CPU.ActiveCfg = Release|Any CPU
+		{9FA7BCCE-BF1A-413D-AB5D-546F92194694}.ExportRelease|Any CPU.Build.0 = Release|Any CPU
+		{4157C71F-1BB4-44E1-AB36-C7EB9ED55079}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4157C71F-1BB4-44E1-AB36-C7EB9ED55079}.ExportDebug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4157C71F-1BB4-44E1-AB36-C7EB9ED55079}.ExportRelease|Any CPU.ActiveCfg = Release|Any CPU
 	EndGlobalSection
 EndGlobal
