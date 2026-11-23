@@ -16,7 +16,7 @@ classDiagram
         #int protectedField
         +int PublicProperty
         +DoSomething() void
-        +MustOverride()* string
+        +MustOverride() string*
     }
     class Child {
         +MustOverride() string
@@ -37,7 +37,7 @@ classDiagram
 | Symbol | Meaning |
 |---|---|
 | `-` / `#` / `+` | private / protected / public |
-| `*` after a method | abstract method |
+| `*` at the end of a method | abstract method |
 | `<\|--` | inheritance (child extends parent) |
 | `<\|..` | implements an interface |
 | `*--` | composition: the whole owns the part |
