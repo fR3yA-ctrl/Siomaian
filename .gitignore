@@ -1,0 +1,41 @@
+# ============================================================
+# Siomaian .gitignore
+# Rule: commit what a teammate needs to open and build the
+# project; ignore anything a tool regenerates automatically.
+# ============================================================
+
+# --- Godot 4 ---
+# Import cache, editor state and C# build temp files.
+# Godot rebuilds this folder the first time the project opens.
+.godot/
+# Android build template (only appears if Android export is installed)
+/android/
+
+# --- C# / .NET build output ---
+bin/
+obj/
+TestResults/
+
+# --- Editors ---
+.vs/
+*.user
+*.suo
+# VS Code: share the project's debug/build/extension configs,
+# ignore everything else in the folder (personal state).
+.vscode/*
+!.vscode/launch.json
+!.vscode/tasks.json
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# --- Exported game builds ---
+# Share playable builds through GitHub Releases, not commits.
+builds/
+
+# --- OS junk ---
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# --- Secrets (none expected; listed so they are never committed) ---
+.env

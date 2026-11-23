@@ -1,0 +1,20 @@
+# Store text files with LF line endings in the repository,
+# no matter which OS a commit comes from. (Same default Godot uses.)
+* text=auto eol=lf
+
+# Windows-only scripts keep CRLF so they run correctly.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary files: never convert line endings or try to merge them as text.
+*.png      binary
+*.jpg      binary
+*.aseprite binary
+*.ase      binary
+*.pxo      binary
+*.ogg      binary
+*.wav      binary
+*.mp3      binary
+*.ttf      binary
+*.otf      binary
