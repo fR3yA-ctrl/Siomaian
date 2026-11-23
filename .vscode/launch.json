@@ -1,0 +1,21 @@
+{
+  // Run and Debug configurations for VS Code.
+  // "Play Siomaian" builds the C# code, then starts the game through Godot
+  // with the debugger attached, so breakpoints in game/views and
+  // src/Siomaian.Core work. Needs the GODOT4 environment variable
+  // (path to the Godot .NET editor exe).
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Play Siomaian",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${env:GODOT4}",
+      "args": ["--path", "${workspaceFolder}/game"],
+      "cwd": "${workspaceFolder}/game",
+      "stopAtEntry": false,
+      "console": "internalConsole"
+    }
+  ]
+}

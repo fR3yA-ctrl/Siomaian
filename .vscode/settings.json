@@ -1,0 +1,11 @@
+{
+  // The solution lives in game/ (Godot creates it there), not at the repo root.
+  "dotnet.defaultSolution": "game/Siomaian.sln",
+
+  // Hide folders that tools regenerate, so the file explorer shows only real work.
+  "files.exclude": {
+    "**/.godot": true,
+    "**/bin": true,
+    "**/obj": true
+  }
+}

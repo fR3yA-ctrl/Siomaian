@@ -1,0 +1,7 @@
+{
+  // VS Code suggests these to anyone who opens the repo (e.g. teammates).
+  "recommendations": [
+    "ms-dotnettools.csharp",
+    "ms-dotnettools.csdevkit"
+  ]
+}

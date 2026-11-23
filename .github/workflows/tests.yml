@@ -1,0 +1,29 @@
+# Runs the Siomaian.Core unit tests on GitHub's servers after every push
+# to main and on every pull request. Each commit then shows a check mark
+# (passed) or a cross (failed) on GitHub.
+#
+# Why on GitHub: Smart App Control on the development laptop blocks
+# locally built test DLLs, so tests run here instead.
+# Only the plain C# logic is tested, so Godot is not needed.
+
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Install the .NET 10 SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build and run the logic tests
+        run: dotnet test tests/Siomaian.Core.Tests --nologo
