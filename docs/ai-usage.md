@@ -17,4 +17,5 @@ Add an entry whenever an AI tool is used. Write it in your own words.
 
 | Date | Member | Tool | What it was used for | What we did with the result |
 |---|---|---|---|---|
+| 2026-11-23 | Freya (requester) | ChatGPT / Codex | Drafted a proposed class diagram and explanations from the Siomaian pitch, project structure and final project guidelines. Suggested responsibility boundaries and OOP refinements. | Draft saved in `docs/class-diagram.md` for team review and the instructor's design check. Gameplay classes are not implemented; team review and acceptance are pending. |
 | | | | | |

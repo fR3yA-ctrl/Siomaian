@@ -45,7 +45,8 @@ CIS 2103 Object-Oriented Programming, final project.
 
 **Tests**
 
-The logic tests run on GitHub Actions after every push (see the **Actions** tab).
+The logic tests run on GitHub Actions after every push to `main` and on every
+pull request (see the **Actions** tab).
 On a PC without Smart App Control, they also run locally:
 
 ```
@@ -96,10 +97,37 @@ Smart App Control blocks separate unsigned DLLs in the exported game.
 
 ## Working on the project
 
-- `main` must always open and run.
-- New work goes on a branch (`feature/prep-phase`, `fix/steamer-timer`, `docs/class-diagram`), merged through a pull request.
+**Branches**
+
+| Branch | Holds | Who updates it |
+|---|---|---|
+| `main` | Only versions shown at a check-in. Must always open and run. | Merged from `staging` before a check-in, then tagged |
+| `staging` | Finished work the team has agreed on, waiting for the next check-in | Merged from work branches through pull requests |
+| `feature/…`, `fix/…`, `docs/…` | One task in progress (`feature/prep-phase`, `fix/steamer-timer`, `docs/class-diagram`) | The person doing that task |
+
+**Day-to-day steps**
+
+1. Update `staging` and start a branch from it:
+   ```
+   git switch staging
+   git pull
+   git switch -c feature/prep-phase
+   ```
+2. Commit as you go, then push the branch: `git push -u origin feature/prep-phase`.
+3. On GitHub, open a pull request **into `staging`** (not `main`). The tests run on it automatically.
+4. The other member reviews it. Merge once the tests pass and you both agree, then delete the branch.
+
+**Before a check-in**
+
+1. Check that `staging` opens and runs in Godot.
+2. Open a pull request from `staging` into `main` and merge it.
+3. Tag that commit on `main`: `git tag design-check` then `git push origin design-check`.
+
+**Rules**
+
+- Nobody pushes directly to `main` or `staging`; everything goes through a pull request. GitHub doesn't enforce this on a free private repository, so it is a team agreement.
 - Commit messages start with a type: `feat:`, `fix:`, `docs:`, `test:`, `chore:`.
-- Each check-in is tagged: `design-check`, `progress-1`, `progress-2`, `final`.
+- Check-in tags: `design-check`, `progress-1`, `progress-2`, `final`.
 - Never commit `.godot/`, `bin/`, `obj/`, exported builds or save files (see `.gitignore`).
 
 ## Libraries and third-party assets
