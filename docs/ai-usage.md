@@ -17,4 +17,6 @@ Add an entry whenever an AI tool is used. Write it in your own words.
 
 | Date | Member | Tool | What it was used for | What we did with the result |
 |---|---|---|---|---|
-| | | | | |
+| 2026-12-08 | Freya Hermosilla | Claude | Repository and documentation assistance. | Submitted documentation through PR #1. |
+| 2026-12-08 | Freya Hermosilla | Claude | Identifying bugs I had difficulty locating. | Applied fixes; code review is ongoing. |
+| 2026-12-08 | Freya Hermosilla | ChatGPT, Claude, Godot | Resizing assets and implementing my preferred layout. | Compared sizes, chose layout B, and tested it in-game. |
