@@ -45,6 +45,22 @@ internal static class TestStalls
         stall.Update(10f);
     }
 
+    /// <summary>
+    /// Does every prep task with whatever stock is already in the inventory
+    /// (adds none): fills the bowl, the soy sauce and one batch of siomai.
+    /// </summary>
+    public static void FinishPrepWithStockOnHand(Stall stall)
+    {
+        for (int i = 0; i < 4; i++)
+            stall.PerformPrepTask(stall.SliceTask);
+
+        stall.PerformPrepTask(stall.RefillTask);
+        stall.Update(5f);
+
+        stall.PerformPrepTask(stall.SteamTask);
+        stall.Update(10f);
+    }
+
     /// <summary>A day that has finished prep and is in the Open phase.</summary>
     public static DayManager OpenDay(Stall stall)
     {

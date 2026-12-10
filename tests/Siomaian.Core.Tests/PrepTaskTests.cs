@@ -194,6 +194,28 @@ public class PrepTaskTests
     }
 
     [Fact]
+    public void SteamSiomai_CookedPartialBatch_IsDone_EvenWithRawStockLeft()
+    {
+        Stall stall = TestStalls.Create();
+        stall.Inventory.AddStock("RawSiomai", 2);
+        stall.PerformPrepTask(stall.SteamTask);
+        stall.Update(10f);
+        stall.Inventory.AddStock("RawSiomai", 10);   // more stock turns up afterwards
+
+        Assert.Equal(2, stall.Steamer.PieceCount);
+        Assert.True(stall.SteamTask.IsComplete());
+    }
+
+    [Fact]
+    public void SteamSiomai_EmptySteamer_WithRawStockLeft_IsNotDone()
+    {
+        Stall stall = TestStalls.Create();
+        stall.Inventory.AddStock("RawSiomai", 1);
+
+        Assert.False(stall.SteamTask.IsComplete());
+    }
+
+    [Fact]
     public void SteamSiomai_PartialBatch_IsNotDoneUntilCooked()
     {
         Stall stall = TestStalls.Create();
