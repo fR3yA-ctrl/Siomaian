@@ -36,7 +36,7 @@ public class DayManager
 
     public float TimeRemaining { get; private set; }
 
-    private readonly Reputation _reputation = new();
+    private readonly Reputation _reputation;
 
     public int Reputation => _reputation.Value;
 
@@ -45,6 +45,25 @@ public class DayManager
     public decimal DailyEarnings { get; private set; }
 
     public decimal DailyTips { get; private set; }
+
+    // Totals for the whole week, kept across days (and in the save file).
+
+    public int WeekCustomersServed { get; private set; }
+
+    public decimal WeekEarnings { get; private set; }
+
+    public decimal WeekTips { get; private set; }
+
+    /// <summary>The rent taken from the wallet: only once Friday is won.</summary>
+    public decimal RentPaid =>
+        Result == GameResult.Won ? FridayRent : 0m;
+
+    /// <summary>
+    /// The reputation the next day starts with: the same, except that
+    /// Monday's practice score is reset to full (as <see cref="NextDay"/> does).
+    /// </summary>
+    public int ReputationForNextDay =>
+        IsTutorial ? Siomaian.Core.Reputation.Maximum : Reputation;
 
     public bool IsTutorial => CurrentDay == 1;
 
@@ -65,6 +84,16 @@ public class DayManager
     public DayManager(
         Stall stall,
         float serviceDuration = 180f)
+        : this(stall, serviceDuration, day: 1,
+               reputation: Siomaian.Core.Reputation.Maximum)
+    {
+    }
+
+    private DayManager(
+        Stall stall,
+        float serviceDuration,
+        int day,
+        int reputation)
     {
         if (serviceDuration <= 0)
             throw new ArgumentOutOfRangeException(
@@ -73,9 +102,43 @@ public class DayManager
         _stall = stall;
         _serviceDuration = serviceDuration;
 
+        CurrentDay = day;
+        _reputation = new Reputation(reputation);
+
         TimeRemaining = serviceDuration;
 
         _stall.SetPhase(CurrentPhase);
+    }
+
+    /// <summary>
+    /// A day manager at the start (Prep) of a saved day, with the week's
+    /// totals so far. Only a checkpoint resumes a game, and checkpoints are
+    /// taken after a day closes, so the day is Tuesday or later.
+    /// </summary>
+    internal static DayManager Resume(
+        Stall stall,
+        int day,
+        int reputation,
+        int weekCustomersServed,
+        decimal weekEarnings,
+        decimal weekTips,
+        float serviceDuration = 180f)
+    {
+        if (day < 2 || day > TotalDays)
+            throw new ArgumentOutOfRangeException(nameof(day));
+
+        if (reputation < 1 || reputation > Siomaian.Core.Reputation.Maximum)
+            throw new ArgumentOutOfRangeException(nameof(reputation));
+
+        if (weekCustomersServed < 0 || weekEarnings < 0 || weekTips < 0)
+            throw new ArgumentOutOfRangeException(nameof(weekCustomersServed));
+
+        return new DayManager(stall, serviceDuration, day, reputation)
+        {
+            WeekCustomersServed = weekCustomersServed,
+            WeekEarnings = weekEarnings,
+            WeekTips = weekTips,
+        };
     }
 
     public bool OpenStall()
@@ -140,6 +203,10 @@ public class DayManager
         DailyEarnings += earnings;
         DailyTips += tip;
 
+        WeekCustomersServed++;
+        WeekEarnings += earnings;
+        WeekTips += tip;
+
         // The money goes into the wallet, so it can pay Friday's rent.
         decimal total = earnings + tip;
         if (total > 0)
@@ -196,10 +263,12 @@ public class DayManager
             return false;
         }
 
+        // Tutorial mistakes should not carry over (see ReputationForNextDay).
+        bool endingTutorial = IsTutorial;
+
         CurrentDay++;
 
-        // Tutorial mistakes should not carry over.
-        if (CurrentDay == 2)
+        if (endingTutorial)
         {
             _reputation.Reset();
         }
