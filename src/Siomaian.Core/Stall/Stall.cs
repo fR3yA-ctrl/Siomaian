@@ -1,0 +1,173 @@
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Siomaian.Core;
+
+public class Stall
+{
+    public const decimal SiomaiPrice = 10m;
+
+    public Inventory Inventory { get; }
+
+    public Wallet Wallet { get; }
+
+    public Steamer Steamer { get; }
+
+    public Calamansi Calamansi { get; }
+
+    public SoySauce SoySauce { get; }
+
+    private readonly List<Condiment> _condiments;
+
+    private readonly List<PrepTask> _prepTasks;
+
+    public IReadOnlyList<Condiment> Condiments =>
+        _condiments.AsReadOnly();
+
+    public IReadOnlyList<PrepTask> PrepTasks =>
+        _prepTasks.AsReadOnly();
+
+    public SliceCalamansiTask SliceTask { get; }
+
+    public RefillSoySauceTask RefillTask { get; }
+
+    public SteamSiomaiTask SteamTask { get; }
+
+    public Stall(
+        Inventory inventory,
+        Wallet wallet)
+    {
+        Inventory = inventory;
+        Wallet = wallet;
+
+        Steamer = new Steamer(
+            capacity: 4,
+            cookingTime: 10f,
+            overcookTime: 20f);
+
+        Calamansi = new Calamansi(8);
+        SoySauce = new SoySauce(10);
+
+        _condiments = new List<Condiment>
+        {
+            Calamansi,
+            SoySauce
+        };
+
+        SliceTask = new SliceCalamansiTask(
+            Inventory, Calamansi);
+
+        RefillTask = new RefillSoySauceTask(
+            Inventory, SoySauce);
+
+        SteamTask = new SteamSiomaiTask(
+            Inventory, Steamer);
+
+        _prepTasks = new List<PrepTask>
+        {
+            SliceTask,
+            RefillTask,
+            SteamTask
+        };
+    }
+
+    public bool IsPrepComplete()
+    {
+        return _prepTasks.All(
+            task => task.IsComplete());
+    }
+
+    public void PerformPrepTask(PrepTask task)
+    {
+        if (!_prepTasks.Contains(task))
+            return;
+
+        task.Perform();
+    }
+
+    public void Update(float deltaTime)
+    {
+        if (deltaTime < 0)
+            throw new ArgumentOutOfRangeException(
+                nameof(deltaTime));
+
+        Steamer.Update(deltaTime);
+
+        foreach (PrepTask task in _prepTasks)
+        {
+            task.Update(deltaTime);
+        }
+    }
+
+    public bool AddSiomaiToPlate(Plate plate)
+    {
+        if (plate.IsServed)
+            return false;
+
+        if (!Steamer.TryTake(out CookingState state))
+            return false;
+
+        plate.AddSiomai(state);
+
+        return true;
+    }
+
+    public bool AddCalamansiToPlate(Plate plate)
+    {
+        if (plate.IsServed)
+            return false;
+
+        if (!Calamansi.TryConsume(1))
+            return false;
+
+        plate.AddCalamansi();
+
+        return true;
+    }
+
+    public bool AddSoySauceToPlate(Plate plate)
+    {
+        if (plate.IsServed || plate.HasSoySauce)
+            return false;
+
+        if (!SoySauce.TryConsume(1))
+            return false;
+
+        plate.AddSoySauce();
+
+        return true;
+    }
+
+    public bool AddChiliSauceToPlate(Plate plate)
+    {
+        if (plate.IsServed || plate.HasChiliSauce)
+            return false;
+
+        // Chili sauce is unlimited.
+        plate.AddChiliSauce();
+
+        return true;
+    }
+
+    public decimal CalculatePrice(int siomaiCount)
+    {
+        if (siomaiCount < 0)
+            throw new ArgumentOutOfRangeException(
+                nameof(siomaiCount));
+
+        return siomaiCount * SiomaiPrice;
+    }
+
+    public void ResetPreparation()
+    {
+        RefillTask.StopRefilling();
+
+        Calamansi.Clear();
+        SoySauce.Clear();
+        Steamer.Clear();
+
+        // Raw inventory and wallet carry over.
+    }
+}

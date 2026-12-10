@@ -1,0 +1,208 @@
+
+using System;
+
+namespace Siomaian.Core;
+
+public enum DayPhase
+{
+    Prep,
+    Open,
+    Close
+}
+
+public enum GameResult
+{
+    InProgress,
+    Won,
+    LostReputation,
+    LostRent
+}
+
+public class DayManager
+{
+    public const int TotalDays = 5;
+    public const decimal FridayRent = 1000m;
+
+    private readonly Stall _stall;
+    private readonly float _serviceDuration;
+
+    public int CurrentDay { get; private set; } = 1;
+
+    public DayPhase CurrentPhase { get; private set; }
+        = DayPhase.Prep;
+
+    public GameResult Result { get; private set; }
+        = GameResult.InProgress;
+
+    public float TimeRemaining { get; private set; }
+
+    public int Reputation { get; private set; } = 100;
+
+    public int CustomersServed { get; private set; }
+
+    public decimal DailyEarnings { get; private set; }
+
+    public decimal DailyTips { get; private set; }
+
+    public bool IsTutorial => CurrentDay == 1;
+
+    public bool IsFinalDay => CurrentDay == TotalDays;
+
+    public bool IsGameOver =>
+        Result != GameResult.InProgress;
+
+    public bool CanAcceptCustomers =>
+        CurrentPhase == DayPhase.Open &&
+        TimeRemaining > 0 &&
+        !IsGameOver;
+
+    public event Action<DayPhase>? PhaseChanged;
+
+    public event Action? DayEnded;
+
+    public DayManager(
+        Stall stall,
+        float serviceDuration = 180f)
+    {
+        if (serviceDuration <= 0)
+            throw new ArgumentOutOfRangeException(
+                nameof(serviceDuration));
+
+        _stall = stall;
+        _serviceDuration = serviceDuration;
+
+        TimeRemaining = serviceDuration;
+    }
+
+    public bool OpenStall()
+    {
+        if (CurrentPhase != DayPhase.Prep ||
+            IsGameOver ||
+            !_stall.IsPrepComplete())
+        {
+            return false;
+        }
+
+        TimeRemaining = _serviceDuration;
+        ChangePhase(DayPhase.Open);
+
+        return true;
+    }
+
+    public void Update(
+        float deltaTime,
+        int pendingCustomers)
+    {
+        if (deltaTime < 0 || pendingCustomers < 0)
+            throw new ArgumentOutOfRangeException();
+
+        if (IsGameOver ||
+            CurrentPhase == DayPhase.Close)
+        {
+            return;
+        }
+
+        // Equipment can operate during Prep and Open.
+        _stall.Update(deltaTime);
+
+        if (CurrentPhase != DayPhase.Open)
+            return;
+
+        TimeRemaining = Math.Max(
+            0f,
+            TimeRemaining - deltaTime);
+
+        // Finish remaining customers before closing.
+        if (TimeRemaining == 0 &&
+            pendingCustomers == 0)
+        {
+            CloseStall();
+        }
+    }
+
+    public bool CanServeCustomers =>
+        CurrentPhase == DayPhase.Open &&
+        !IsGameOver;
+
+    public void RecordSale(decimal earnings, decimal tip)
+    {
+        if (!CanServeCustomers)
+            return;
+
+        if (earnings < 0 || tip < 0)
+            throw new ArgumentOutOfRangeException();
+
+        CustomersServed++;
+        DailyEarnings += earnings;
+        DailyTips += tip;
+    }
+
+    public void ChangeReputation(int amount)
+    {
+        if (IsGameOver ||
+            CurrentPhase != DayPhase.Open)
+        {
+            return;
+        }
+
+        int minimum = IsTutorial ? 1 : 0;
+
+        Reputation = Math.Clamp(
+            Reputation + amount,
+            minimum,
+            100);
+
+        if (Reputation == 0)
+        {
+            Result = GameResult.LostReputation;
+            ChangePhase(DayPhase.Close);
+            DayEnded?.Invoke();
+        }
+    }
+
+    private void CloseStall()
+    {
+        if (CurrentPhase != DayPhase.Open)
+            return;
+
+        if (IsFinalDay)
+        {
+            Result = _stall.Wallet.TrySpend(FridayRent)
+                ? GameResult.Won
+                : GameResult.LostRent;
+        }
+
+        ChangePhase(DayPhase.Close);
+
+        DayEnded?.Invoke();
+    }
+
+    public bool NextDay()
+    {
+        if (CurrentPhase != DayPhase.Close ||
+            IsGameOver ||
+            IsFinalDay)
+        {
+            return false;
+        }
+
+        CurrentDay++;
+
+        CustomersServed = 0;
+        DailyEarnings = 0;
+        DailyTips = 0;
+        TimeRemaining = _serviceDuration;
+
+        _stall.ResetPreparation();
+
+        ChangePhase(DayPhase.Prep);
+
+        return true;
+    }
+
+    private void ChangePhase(DayPhase phase)
+    {
+        CurrentPhase = phase;
+        PhaseChanged?.Invoke(phase);
+    }
+}
