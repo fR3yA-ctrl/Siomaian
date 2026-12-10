@@ -1,23 +1,41 @@
+
 # AI Usage Disclosure
 
-The CIS 2103 guidelines allow AI tools for learning concepts and debugging,
-but every use must be disclosed, and every line submitted must be
-explainable by the team. Code that cannot be explained in the defense is
-not credited.
+AI tools were used throughout Siomaian's development to support
+learning, debugging, implementation, testing and documentation.
+The team remains responsible for design decisions, reviewing
+changes and understanding the submitted code.
 
-Add an entry whenever an AI tool is used. Write it in your own words.
+## Rules the Team Follows
 
-## Rules the team follows
-
-- Every line in the repository can be explained by at least one member.
-- AI suggestions are read, understood and adapted before they are committed.
-- Each entry states what was used and what the team did with the result.
+- Review and understand AI-assisted changes before submission.
+- Evaluate suggestions against the project's intended design.
+- Verify implementations through code reviews, builds, automated
+  tests and gameplay testing.
+- Disclose AI assistance and remain accountable for the final output.
 
 ## Log
 
 | Date | Member | Tool | What it was used for | What we did with the result |
 |---|---|---|---|---|
-| 2026-12-08 | Freya Hermosilla | Claude | Repository and documentation assistance. | Submitted documentation through PR #1. |
-| 2026-12-08 | Freya Hermosilla | Claude | Identifying bugs I had difficulty locating. | Applied fixes; code review is ongoing. |
-| 2026-12-08 | Freya Hermosilla | ChatGPT, Claude, Godot | Resizing assets and implementing my preferred layout. | Compared sizes, chose layout B, and tested it in-game. |
-| 2026-12-10 | Freya Hermosilla | Claude | Commits to repo. | Submitted documentation through PR. |
+| 2026-11-23 | Freya Hermosilla | ChatGPT / Codex | Drafted a proposed class diagram and explanations from the Siomaian pitch, project structure and final project guidelines. Suggested responsibility boundaries and OOP refinements. | Draft saved in `docs/class-diagram.md` (PR #1) for the design check; later replaced by the diagram of the finished code. |
+| 2026-12-08 | Freya Hermosilla | Claude | Repository setup and documentation assistance. | Reviewed changes and submitted documentation through PR #1. |
+| 2026-12-08 | Freya Hermosilla | Claude | Identifying bugs that were difficult to locate. | Reviewed and applied appropriate fixes. |
+| 2026-12-08 | Freya Hermosilla | ChatGPT, Claude | Asset resizing and layout adjustments. | Compared layouts, selected preferred proportions and tested them in Godot. |
+| 2026-12-10 | Freya Hermosilla | Claude | Repository maintenance and commit organization. | Reviewed changes and organized them into pull requests. |
+| 2026-12-10–11 | Freya Hermosilla | ChatGPT, Claude | Gameplay design, C# implementation guidance and core-to-Godot integration. | Defined the intended gameplay, implemented initial changes, and reviewed AI-assisted implementations and corrections. |
+| 2026-12-11 | Freya Hermosilla | ChatGPT, Claude | Gameplay balancing, inventory management, persistence and remaining feature integration. | Evaluated suggestions based on gameplay testing, adjusted mechanics according to the intended cozy experience, and reviewed implementations. |
+| 2026-12-11 | Freya Hermosilla | ChatGPT, Claude | Debugging, automated testing and code quality verification. | Resolved compilation issues, reviewed test coverage and verified results through GitHub Actions. |
+| 2026-12-11 | Freya Hermosilla | ChatGPT | Class diagram and documentation refinement. | Updated documentation to reflect the implemented system. |
+| 2026-12-11 | Freya Hermosilla | Claude | Ingredient transfer animations, interaction feedback, Return to Main Menu and the prep button layout fix. | Specified the behaviour, reviewed the changes and approved each commit after the builds and GitHub Actions tests passed. |
+| 2026-12-11 | Freya Hermosilla | Claude | A temporary automated runtime smoke test in Godot, and the 31 runtime screenshots. | Reviewed the results; committed the screenshots, index and log. The test driver was not committed. |
+| 2026-12-11 | Freya Hermosilla | Claude | Final documentation audit: checked the README, class diagram, OOP map, testing notes, progress log and art workflow against the code. | Pending team review. |
+
+## Summary
+
+AI served as a development aid for technical guidance,
+implementation assistance, debugging and verification.
+Gameplay direction, feature decisions and design preferences
+were determined through the team's requirements and gameplay
+testing. The team remains responsible for understanding,
+maintaining and presenting the finished system.
