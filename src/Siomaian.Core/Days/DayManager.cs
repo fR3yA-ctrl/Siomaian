@@ -198,6 +198,12 @@ public class DayManager
 
         CurrentDay++;
 
+        // Tutorial mistakes should not carry over.
+        if (CurrentDay == 2)
+        {
+            _reputation.Reset();
+        }
+
         CustomersServed = 0;
         DailyEarnings = 0;
         DailyTips = 0;

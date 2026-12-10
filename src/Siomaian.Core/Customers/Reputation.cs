@@ -30,4 +30,9 @@ public class Reputation
             minimum,
             Maximum);
     }
+
+        public void Reset()
+    {
+        Value = Maximum;
+    }
 }

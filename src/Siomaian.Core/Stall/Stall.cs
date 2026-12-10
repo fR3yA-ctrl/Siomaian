@@ -23,6 +23,10 @@ public class Stall
 
     private readonly List<PrepTask> _prepTasks;
 
+    private readonly HashSet<Plate> _activePlates = new();
+
+    
+
     public IReadOnlyList<Condiment> Condiments =>
         _condiments.AsReadOnly();
 
@@ -89,6 +93,8 @@ public class Stall
         };
     }
 
+    
+
     public bool IsPrepComplete()
     {
         return _prepTasks.All(
@@ -134,6 +140,7 @@ public class Stall
         if (!CanAssemblePlates || plate.IsServed)
             return false;
 
+        // Siomai put back from a plate are used first.
         if (_returnedSiomai.Count > 0)
         {
             CookingState returnedState =
@@ -141,18 +148,23 @@ public class Stall
 
             plate.AddSiomai(returnedState);
 
+            _activePlates.Add(plate);
+
             return true;
         }
 
         if (!Steamer.TryTake(out CookingState state))
-            return false;
+        return false;
 
         plate.AddSiomai(state);
+
+        _activePlates.Add(plate);
 
         return true;
     }
 
 
+    
     public bool AddCalamansiToPlate(Plate plate)
     {
         if (!CanAssemblePlates || plate.IsServed)
@@ -162,6 +174,8 @@ public class Stall
             return false;
 
         plate.AddCalamansi();
+
+        _activePlates.Add(plate);
 
         return true;
     }
@@ -180,12 +194,69 @@ public class Stall
 
         plate.AddSoySauce();
 
+        _activePlates.Add(plate);
+
         return true;
     }
 
-        public bool ReturnSoySauceFromPlate(Plate plate)
+    public bool AddChiliSauceToPlate(Plate plate)
     {
-        if (SoySauce.IsFull)
+        if (!CanAssemblePlates ||
+            plate.IsServed ||
+            plate.HasChiliSauce)
+        {
+            return false;
+        }
+
+        plate.AddChiliSauce();
+
+        _activePlates.Add(plate);
+
+        return true;
+    }
+
+
+    // ---------- Putting items back from a plate (Open only) ----------
+    // A served plate can't be changed (Plate checks IsServed), and each
+    // item goes back to where it came from, so nothing is duplicated.
+
+    /// <summary>
+    /// Puts the last siomai on the plate back, keeping its cooking state.
+    /// It is the next one used by AddSiomaiToPlate.
+    /// </summary>
+    public bool ReturnSiomaiFromPlate(Plate plate)
+    {
+        if (!CanAssemblePlates)
+            return false;
+
+        if (!plate.TryRemoveSiomai(
+                plate.SiomaiCount - 1,
+                out CookingState state))
+        {
+            return false;
+        }
+
+        _returnedSiomai.Enqueue(state);
+
+        return true;
+    }
+
+    public bool ReturnCalamansiFromPlate(Plate plate)
+    {
+        if (!CanAssemblePlates || Calamansi.IsFull)
+            return false;
+
+        if (!plate.TryRemoveCalamansi())
+            return false;
+
+        Calamansi.Add(1);
+
+        return true;
+    }
+
+    public bool ReturnSoySauceFromPlate(Plate plate)
+    {
+        if (!CanAssemblePlates || SoySauce.IsFull)
             return false;
 
         if (!plate.TryRemoveSoySauce())
@@ -198,24 +269,14 @@ public class Stall
 
     public bool ReturnChiliSauceFromPlate(Plate plate)
     {
+        if (!CanAssemblePlates)
+            return false;
+
+        // Chili sauce is unlimited, so nothing goes back into stock.
         return plate.TryRemoveChiliSauce();
     }
 
-    public bool AddChiliSauceToPlate(Plate plate)
-    {
-        if (!CanAssemblePlates ||
-            plate.IsServed ||
-            plate.HasChiliSauce)
-        {
-            return false;
-        }
-
-        // Chili sauce is unlimited.
-        plate.AddChiliSauce();
-
-        return true;
-    }
-
+    
     public decimal CalculatePrice(int siomaiCount)
     {
         if (siomaiCount < 0)
@@ -234,6 +295,13 @@ public class Stall
         Steamer.Clear();
 
         _returnedSiomai.Clear();
+
+        foreach (Plate plate in _activePlates)
+        {
+            EmptyPlate(plate);
+        }
+
+        _activePlates.Clear();
     }
 
     private readonly Queue<CookingState> _returnedSiomai
@@ -241,4 +309,63 @@ public class Stall
 
     public int ReturnedSiomaiCount =>
     _returnedSiomai.Count;
+
+    public IReadOnlyList<CookingState> ReturnedSiomai =>
+    Array.AsReadOnly(_returnedSiomai.ToArray());
+
+    public bool DiscardReturnedSiomai(int index)
+    {
+        if (!CanAssemblePlates ||
+            index < 0 ||
+            index >= _returnedSiomai.Count)
+        {
+            return false;
+        }
+
+        CookingState[] pieces =
+            _returnedSiomai.ToArray();
+
+        _returnedSiomai.Clear();
+
+        for (int i = 0; i < pieces.Length; i++)
+        {
+            if (i != index)
+            {
+                _returnedSiomai.Enqueue(pieces[i]);
+            }
+        }
+
+        return true;
+    }
+
+    private void EmptyPlate(Plate plate)
+    {
+        if (plate.IsServed)
+            return;
+
+        while (plate.SiomaiCount > 0)
+        {
+            plate.TryRemoveSiomai(0, out _);
+        }
+
+        while (plate.CalamansiCount > 0)
+        {
+            plate.TryRemoveCalamansi();
+        }
+
+        plate.TryRemoveSoySauce();
+        plate.TryRemoveChiliSauce();
+    }
+
+
+    public bool DiscardPlate(Plate plate)
+    {
+        if (!CanAssemblePlates || plate.IsServed)
+            return false;
+
+        EmptyPlate(plate);
+
+        return true;
+    }
+
 }
