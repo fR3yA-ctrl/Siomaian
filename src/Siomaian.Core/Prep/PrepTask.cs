@@ -177,15 +177,13 @@ public class SteamSiomaiTask : PrepTask
 
     public override bool IsComplete()
     {
-        bool noRawLeft =
-            _inventory.GetQuantity("RawSiomai") == 0;
-
-        // Nothing in the steamer and nothing left to steam.
+        // Nothing left to prepare.
         if (_steamer.PieceCount == 0)
-            return noRawLeft;
+        {
+            return _inventory.GetQuantity("RawSiomai") == 0;
+        }
 
-        // A cooked batch: full, or partial because the raw siomai ran out.
-        return _steamer.State == CookingState.Cooked
-            && (_steamer.PieceCount == _steamer.Capacity || noRawLeft);
+        // Any properly cooked batch counts as prepared.
+        return _steamer.State == CookingState.Cooked;
     }
 }
