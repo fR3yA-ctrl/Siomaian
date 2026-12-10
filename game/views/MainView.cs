@@ -55,6 +55,11 @@ public partial class MainView : Node2D
 
     private Button _openStallButton = null!;
 
+    // Open Stall and Shop, either side of the dark gate in the street
+    // behind. A container sizes each button to the theme's real minimum
+    // size, rather than a hand-set one, so they never overlap.
+    private HBoxContainer _prepButtons = null!;
+
     private Button _shopButton = null!;
 
     private ShopPanel _shopPanel = null!;
@@ -626,15 +631,31 @@ public partial class MainView : Node2D
     }
 
 
+    // Open Stall ends 6 px left of the gate, Shop starts 6 px right of it.
+    private const float OpenStallWidth = 104f;
+    private const float PrepButtonsLeft = 205f - 6f - OpenStallWidth;
+    private const int PrepButtonsGap = 6 + 70 + 6;
+
     private void CreateOpenStallButton()
     {
+        // On the pale college wall: below the windows (end at y 58), above
+        // the pavement (y 96), Open Stall left of the gate (x 205-275) and
+        // Shop right of it. The container ignores the mouse, so customers
+        // standing behind it during service can still be clicked; only the
+        // buttons catch clicks.
+        _prepButtons = new HBoxContainer
+        {
+            Position = new Vector2(PrepButtonsLeft, 64),
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        _prepButtons.AddThemeConstantOverride("separation", PrepButtonsGap);
+        AddChild(_prepButtons);
+
         _openStallButton = new Button
         {
             Text = "Open Stall",
 
-            Position = new Vector2(188, 43),
-
-            Size = new Vector2(104, 23),
+            CustomMinimumSize = new Vector2(OpenStallWidth, 0),
 
             Disabled = true,
 
@@ -646,7 +667,7 @@ public partial class MainView : Node2D
 
         _openStallButton.Pressed += OnOpenStallPressed;
 
-        AddChild(_openStallButton);
+        _prepButtons.AddChild(_openStallButton);
     }
 
 
@@ -679,13 +700,12 @@ public partial class MainView : Node2D
         _shopButton = new Button
         {
             Text = "Shop",
-            Position = new Vector2(208, 70),
-            Size = new Vector2(64, 18),
+            CustomMinimumSize = new Vector2(64, 0),
             FocusMode = Control.FocusModeEnum.None,
         };
         _shopButton.AddThemeFontSizeOverride("font_size", 9);
         _shopButton.Pressed += OnShopPressed;
-        AddChild(_shopButton);
+        _prepButtons.AddChild(_shopButton);
 
         // Added last so they draw over everything, buttons included.
         _shopPanel = new ShopPanel();
