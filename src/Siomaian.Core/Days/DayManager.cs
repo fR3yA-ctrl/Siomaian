@@ -74,6 +74,8 @@ public class DayManager
         _serviceDuration = serviceDuration;
 
         TimeRemaining = serviceDuration;
+
+        _stall.SetPhase(CurrentPhase);
     }
 
     public bool OpenStall()
@@ -137,6 +139,11 @@ public class DayManager
         CustomersServed++;
         DailyEarnings += earnings;
         DailyTips += tip;
+
+        // The money goes into the wallet, so it can pay Friday's rent.
+        decimal total = earnings + tip;
+        if (total > 0)
+            _stall.Wallet.Deposit(total);
     }
 
     
@@ -206,6 +213,10 @@ public class DayManager
     private void ChangePhase(DayPhase phase)
     {
         CurrentPhase = phase;
+
+        // The stall uses the phase to allow or refuse prep and plating.
+        _stall.SetPhase(phase);
+
         PhaseChanged?.Invoke(phase);
     }
 }

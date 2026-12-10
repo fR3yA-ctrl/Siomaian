@@ -53,7 +53,10 @@ public class SliceCalamansiTask : PrepTask
 
     public override bool IsComplete()
     {
-        return _calamansi.IsFull;
+        // Done when the bowl has no room for another fruit's two halves,
+        // or there is no fruit left to slice.
+        return _calamansi.AvailableSpace < 2
+            || _inventory.GetQuantity("Calamansi") == 0;
     }
 }
 
@@ -122,7 +125,10 @@ public class RefillSoySauceTask : PrepTask
 
     public override bool IsComplete()
     {
-        return _soySauce.IsFull;
+        // Done when the container is full, or there is no soy sauce
+        // left to pour in.
+        return _soySauce.IsFull
+            || _inventory.GetQuantity("SoySauce") == 0;
     }
 }
 
@@ -171,7 +177,15 @@ public class SteamSiomaiTask : PrepTask
 
     public override bool IsComplete()
     {
-        return _steamer.PieceCount == _steamer.Capacity
-            && _steamer.State == CookingState.Cooked;
+        bool noRawLeft =
+            _inventory.GetQuantity("RawSiomai") == 0;
+
+        // Nothing in the steamer and nothing left to steam.
+        if (_steamer.PieceCount == 0)
+            return noRawLeft;
+
+        // A cooked batch: full, or partial because the raw siomai ran out.
+        return _steamer.State == CookingState.Cooked
+            && (_steamer.PieceCount == _steamer.Capacity || noRawLeft);
     }
 }

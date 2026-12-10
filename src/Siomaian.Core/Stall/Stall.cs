@@ -35,6 +35,22 @@ public class Stall
 
     public SteamSiomaiTask SteamTask { get; }
 
+    // Kept in step with the day by DayManager.
+    private DayPhase _phase = DayPhase.Prep;
+
+    /// <summary>Prep tasks can be done during Prep and Open.</summary>
+    public bool CanPrepare =>
+        _phase == DayPhase.Prep || _phase == DayPhase.Open;
+
+    /// <summary>Plates can only be put together while the stall is open.</summary>
+    public bool CanAssemblePlates =>
+        _phase == DayPhase.Open;
+
+    internal void SetPhase(DayPhase phase)
+    {
+        _phase = phase;
+    }
+
     public Stall(
         Inventory inventory,
         Wallet wallet)
@@ -81,10 +97,21 @@ public class Stall
 
     public void PerformPrepTask(PrepTask task)
     {
-        if (!_prepTasks.Contains(task))
+        if (!CanPrepare || !_prepTasks.Contains(task))
             return;
 
         task.Perform();
+    }
+
+    /// <summary>
+    /// Throws away an overcooked batch so the steamer can be used again.
+    /// </summary>
+    public bool DiscardOvercookedSiomai()
+    {
+        if (!CanPrepare)
+            return false;
+
+        return Steamer.TryDiscardOvercooked();
     }
 
     public void Update(float deltaTime)
@@ -104,7 +131,7 @@ public class Stall
 
     public bool AddSiomaiToPlate(Plate plate)
     {
-        if (plate.IsServed)
+        if (!CanAssemblePlates || plate.IsServed)
             return false;
 
         if (_returnedSiomai.Count > 0)
@@ -128,7 +155,7 @@ public class Stall
 
     public bool AddCalamansiToPlate(Plate plate)
     {
-        if (plate.IsServed)
+        if (!CanAssemblePlates || plate.IsServed)
             return false;
 
         if (!Calamansi.TryConsume(1))
@@ -141,8 +168,12 @@ public class Stall
 
     public bool AddSoySauceToPlate(Plate plate)
     {
-        if (plate.IsServed || plate.HasSoySauce)
+        if (!CanAssemblePlates ||
+            plate.IsServed ||
+            plate.HasSoySauce)
+        {
             return false;
+        }
 
         if (!SoySauce.TryConsume(1))
             return false;
@@ -172,8 +203,12 @@ public class Stall
 
     public bool AddChiliSauceToPlate(Plate plate)
     {
-        if (plate.IsServed || plate.HasChiliSauce)
+        if (!CanAssemblePlates ||
+            plate.IsServed ||
+            plate.HasChiliSauce)
+        {
             return false;
+        }
 
         // Chili sauce is unlimited.
         plate.AddChiliSauce();

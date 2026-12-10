@@ -96,6 +96,23 @@ public class Steamer
         return true;
     }
 
+    /// <summary>
+    /// Throws away an overcooked batch so a new one can be started.
+    /// A raw or cooked batch can't be thrown away.
+    /// </summary>
+    public bool TryDiscardOvercooked()
+    {
+        if (PieceCount == 0 ||
+            State != CookingState.Overcooked)
+        {
+            return false;
+        }
+
+        Clear();
+
+        return true;
+    }
+
     public void Clear()
     {
         PieceCount = 0;

@@ -8,9 +8,19 @@ namespace Siomaian.Core.Tests;
 /// </summary>
 internal static class TestStalls
 {
+    public const float ServiceDuration = 180f;
+
     public static Stall Create(decimal startingMoney = 500m)
     {
         return new Stall(new Inventory(), new Wallet(startingMoney));
+    }
+
+    /// <summary>Adds exactly one day's supplies: 4 calamansi, 10 soy sauce, 4 raw siomai.</summary>
+    public static void StockOneDay(Stall stall)
+    {
+        stall.Inventory.AddStock("Calamansi", 4);
+        stall.Inventory.AddStock("SoySauce", 10);
+        stall.Inventory.AddStock("RawSiomai", 4);
     }
 
     /// <summary>
@@ -19,9 +29,7 @@ internal static class TestStalls
     /// </summary>
     public static void FinishPrep(Stall stall)
     {
-        stall.Inventory.AddStock("Calamansi", 4);
-        stall.Inventory.AddStock("SoySauce", 10);
-        stall.Inventory.AddStock("RawSiomai", 4);
+        StockOneDay(stall);
 
         for (int i = 0; i < 4; i++)
         {
@@ -35,5 +43,57 @@ internal static class TestStalls
         // Cooked after 10 seconds.
         stall.PerformPrepTask(stall.SteamTask);
         stall.Update(10f);
+    }
+
+    /// <summary>A day that has finished prep and is in the Open phase.</summary>
+    public static DayManager OpenDay(Stall stall)
+    {
+        DayManager day = new DayManager(stall, ServiceDuration);
+        FinishPrep(stall);
+        Assert.True(day.OpenStall());
+        return day;
+    }
+
+    /// <summary>
+    /// A day opened with no stock at all. Allowed, because running out of
+    /// ingredients must not stop the player from going on.
+    /// </summary>
+    public static DayManager OpenWithoutStock(Stall stall)
+    {
+        DayManager day = new DayManager(stall, ServiceDuration);
+        Assert.True(day.OpenStall());
+        return day;
+    }
+
+    /// <summary>
+    /// While open: empties the steamer onto a spare plate, then starts a
+    /// new batch of 4, so the steamer holds raw siomai.
+    /// </summary>
+    public static void StartRawBatchWhileOpen(Stall stall)
+    {
+        Plate spare = new Plate();
+        while (stall.AddSiomaiToPlate(spare)) { }
+
+        stall.Inventory.AddStock("RawSiomai", 4);
+        stall.PerformPrepTask(stall.SteamTask);
+        Assert.Equal(CookingState.Raw, stall.Steamer.State);
+    }
+
+    /// <summary>Lets the timer run out with nobody waiting, closing the day.</summary>
+    public static void RunOutTheClock(DayManager day)
+    {
+        day.Update(ServiceDuration, pendingCustomers: 0);
+    }
+
+    /// <summary>Closes the current day and plays empty days until Friday is open.</summary>
+    public static void AdvanceToFridayOpen(Stall stall, DayManager day)
+    {
+        while (!day.IsFinalDay)
+        {
+            RunOutTheClock(day);
+            Assert.True(day.NextDay());
+            FinishPrep(stall);
+            Assert.True(day.OpenStall());
+        }
     }
 }
