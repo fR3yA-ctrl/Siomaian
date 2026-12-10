@@ -1,0 +1,140 @@
+[1.15s] user dir: C:/Users/freya/AppData/Roaming/siomaian_smoketest
+[1.17s] window (1440, 810) at (240, 165)
+[1.18s] ok: main menu shown
+[1.18s] ok: tree paused behind the main menu
+[1.18s] ok: Continue disabled with no save
+[1.26s] shot 01_main_menu.png
+[1.26s] ok: button 'New Game' visible
+[1.40s] ok: tutorial opened
+[1.47s] shot 02_tutorial_page1.png
+[1.47s] ok: button 'Next' visible
+[1.60s] ok: button 'Next' visible
+[1.85s] shot 03_tutorial_page3.png
+[1.85s] ok: button 'Next' visible
+[2.07s] shot 04_tutorial_last_page.png
+[2.07s] ok: button 'Start Monday' visible
+[2.20s] ok: tutorial closed: game running
+[2.37s] shot 05_prep_phase_empty_stations.png
+[2.38s] Open Stall rect (95, 64), (104, 22) (min (104, 22)), Shop rect (281, 64), (64, 22) (min (64, 21))
+[2.38s] ok: Open Stall and Shop do not overlap
+[2.38s] ok: prep buttons sit between the HUD (y 39) and the counter (y 116)
+[2.38s] ok: prep buttons clear of the dark gate
+[2.38s] ok: prep buttons on the wall: below the windows, above the pavement
+[2.38s] ok: buttons at least their minimum size
+[2.38s] ok: button 'Shop' visible
+[2.65s] shot 06_supplier_shop.png
+[2.65s] ok: button 'Close' visible
+[3.25s] ok: calamansi prepared
+[4.61s] ok: soy refilled
+[4.84s] shot 07_steamer_cooking.png
+[6.76s] ok: batch cooked
+[6.88s] shot 08_steamer_ready.png
+[7.09s] shot 09_anim_steamer_to_tray.png
+[7.70s] shot 10_serving_tray_filled.png
+[7.71s] ok: prep complete
+[7.77s] shot 11_prep_complete.png
+[7.77s] ok: button 'Open Stall' visible
+[7.89s] ok: stall open
+[10.65s] ok: a customer waits to order
+[10.76s] shot 12_customer_waiting_to_order.png
+[10.88s] order taken: Ate Joy: Hi! First time here. Three siomai, calamansi and soy, please.
+[10.88s] ok: customer behind the prep buttons' area can be clicked
+[10.96s] shot 13_order_taken_regular_dialogue.png
+[10.96s] slot 1 order: 3 siomai, 1 calamansi, soy True, chili False
+[11.17s] shot 14_anim_drag_siomai_highlight.png
+[11.29s] shot 15_anim_drag_over_boat.png
+[11.58s] shot 16_anim_invalid_drop_returns.png
+[11.80s] ok: invalid drop used nothing
+[12.04s] shot 17_anim_click_flight_to_boat.png
+[13.75s] shot 18_anim_put_back_flight.png
+[14.55s] shot 19_plate_assembled.png
+[14.69s] served: Ate Joy: Very satisfied! +P35, rep +2, friendship 1/5
+[14.76s] shot 20_served_status.png
+[14.82s] ok: Escape pauses
+[14.90s] shot 21_pause_menu.png
+[14.90s] ok: button 'Main Menu' visible
+[15.12s] shot 22_pause_main_menu_confirm.png
+[15.12s] ok: button 'Cancel' visible
+[15.26s] ok: Cancel returns to the pause menu, still paused
+[15.26s] ok: button 'Resume' visible
+[15.42s] ok: Resume unpauses
+[31.93s] ok: Monday closes
+[32.06s] shot 23_daily_summary_monday.png
+[32.06s] summary: End of Monday | Day 1/5: Monday / Customers served: 1 / Revenue: P30   Tips: P5 / Reputation: 79/100 / Wallet: P535 / Raw supplies: 32 siomai, 6 calamansi, 10 soy / Friendship: Ate Joy 1/5, Kuya Ben 0/5, Ma'am Cora 0/5 / Tutorial over: reputation resets to 100 tomorrow. / Progress saved.
+[32.06s] ok: button 'Next Day' visible
+[32.25s] ok: Tuesday prep
+[32.33s] ok: button 'Main Menu' visible
+[32.50s] ok: button 'Confirm' visible
+[32.68s] ok: main menu after reload
+[32.68s] ok: menu after reload is paused
+[32.69s] ok: no customer views after reload
+[32.76s] shot 24_main_menu_with_save.png
+[32.76s] ok: button 'Continue' visible
+[32.97s] ok: Continue resumes Tuesday
+[33.04s] shot 25_continue_welcome_back.png
+[33.05s] ok: STAGED checkpoint day 5, P1500, rep 100 valid ()
+[33.10s] ok: button 'Main Menu' visible
+[33.27s] ok: button 'Confirm' visible
+[33.43s] ok: main menu after reload
+[33.43s] ok: menu after reload is paused
+[33.44s] ok: no customer views after reload
+[33.51s] shot 26_main_menu_staged_friday_save.png
+[33.51s] ok: button 'Continue' visible
+[33.70s] ok: Friday loaded
+[34.17s] ok: calamansi prepared
+[35.45s] ok: soy refilled
+[37.61s] ok: batch cooked
+[38.29s] ok: prep complete
+[38.29s] ok: button 'Open Stall' visible
+[41.18s] ok: a customer waits to order
+[41.36s] slot 1 order: 4 siomai, 1 calamansi, soy True, chili True
+[44.30s] served: Kuya Ben: You're family now, Day. Same order, same time, every day.
+[44.30s] best-friend serve: Kuya Ben: You're family now, Day. Same order, same time, every day.
+[44.37s] shot 27_regular_best_friend_sixth_line.png
+[44.38s] STAGED: TimeRemaining set to 2 s
+[44.53s] ok: Friday closes
+[44.58s] ok: result Won
+[44.66s] shot 28_victory_week_summary.png
+[44.66s] victory: You made it through the week! | Week summary (ended on day 5 of 5) / Customers served: 2 / Sales: P70   Tips: P10 / Rent paid: P1000 / Final wallet: P545 / Final reputation: 100/100 / Friendship: Ate Joy 4/5, Kuya Ben 5/5, Ma'am Cora 4/5 / Result saved.
+[44.66s] ok: STAGED checkpoint day 5, P300, rep 100 valid ()
+[44.66s] ok: button 'Main Menu' visible
+[44.80s] ok: main menu after reload
+[44.80s] ok: menu after reload is paused
+[44.80s] ok: no customer views after reload
+[44.80s] ok: button 'Continue' visible
+[45.48s] ok: calamansi prepared
+[46.80s] ok: soy refilled
+[48.96s] ok: batch cooked
+[49.64s] ok: prep complete
+[49.64s] ok: button 'Open Stall' visible
+[49.81s] STAGED: TimeRemaining set to 2 s
+[50.03s] ok: Friday closes (rent)
+[50.08s] ok: result LostRent
+[50.16s] shot 29_defeat_rent.png
+[50.16s] ok: STAGED checkpoint day 3, P600, rep 1 valid ()
+[50.16s] ok: button 'Main Menu' visible
+[50.29s] ok: main menu after reload
+[50.29s] ok: menu after reload is paused
+[50.29s] ok: no customer views after reload
+[50.30s] ok: button 'Continue' visible
+[50.98s] ok: calamansi prepared
+[52.29s] ok: soy refilled
+[54.45s] ok: batch cooked
+[55.13s] ok: prep complete
+[55.14s] ok: button 'Open Stall' visible
+[60.48s] ok: reputation runs out
+[60.52s] ok: result LostReputation
+[60.60s] shot 30_defeat_reputation.png
+[60.60s] ok: button 'Main Menu' visible
+[60.74s] ok: main menu after reload
+[60.74s] ok: menu after reload is paused
+[60.74s] ok: no customer views after reload
+[60.74s] ok: Continue disabled after an ending
+[60.82s] shot 31_main_menu_after_ending.png
+[60.82s] ok: button 'New Game' visible
+[60.94s] ok: New Game starts the tutorial (no confirmation)
+[60.94s] ok: fresh game: Monday, P500
+[60.94s] DONE
+
+PROBLEMS:
+(none)
