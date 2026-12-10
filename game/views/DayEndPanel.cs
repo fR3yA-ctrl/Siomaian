@@ -10,7 +10,7 @@ namespace Siomaian.Views;
 /// <summary>
 /// Shown when the stall closes: the day's results from the core, then either
 /// a Next Day button or, once the game has ended, the ending, the week's
-/// totals and a Restart Game button. The text is filled in when the panel
+/// totals, a Restart Game button and a Main Menu button. The text is filled in when the panel
 /// opens, so it keeps the day's statistics even though DayManager.NextDay
 /// resets them later. Every number comes from the core.
 /// </summary>
@@ -20,9 +20,11 @@ public partial class DayEndPanel : ModalPanel
     private Label _body = null!;
     private Button _nextDay = null!;
     private Button _restart = null!;
+    private Button _mainMenu = null!;
 
     public event Action? NextDayPressed;
     public event Action? RestartPressed;
+    public event Action? MainMenuPressed;
 
     protected override void BuildContent()
     {
@@ -36,6 +38,7 @@ public partial class DayEndPanel : ModalPanel
 
         _nextDay = AddButton(buttons, "Next Day", () => NextDayPressed?.Invoke());
         _restart = AddButton(buttons, "Restart Game", () => RestartPressed?.Invoke());
+        _mainMenu = AddButton(buttons, "Main Menu", () => MainMenuPressed?.Invoke());
     }
 
     /// <summary>
@@ -73,6 +76,9 @@ public partial class DayEndPanel : ModalPanel
 
         // Never leave the player without a way forward.
         _restart.Visible = !_nextDay.Visible;
+
+        // Victory or defeat: the result is already saved, so nothing is lost.
+        _mainMenu.Visible = day.IsGameOver;
 
         Show();
     }

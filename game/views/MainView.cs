@@ -694,6 +694,7 @@ public partial class MainView : Node2D
         _dayEndPanel = new DayEndPanel();
         _dayEndPanel.NextDayPressed += OnNextDayPressed;
         _dayEndPanel.RestartPressed += OnRestartPressed;
+        _dayEndPanel.MainMenuPressed += ReturnToMainMenu;
         AddChild(_dayEndPanel);
     }
 
@@ -761,7 +762,17 @@ public partial class MainView : Node2D
     /// Starts a fresh game by reloading the scene, so no controller,
     /// customer view or event subscription from the old game survives.
     /// </summary>
-    private void OnRestartPressed()
+    private void OnRestartPressed() => ReloadScene(startNewGame: true);
+
+    /// <summary>
+    /// Leaves the current game for the main menu (from the pause menu, after
+    /// confirming, or from the ending). The same reload as Restart, without
+    /// starting a game: the new scene shows the menu. Nothing is saved or
+    /// deleted, so Continue loads the last end-of-day autosave.
+    /// </summary>
+    private void ReturnToMainMenu() => ReloadScene(startNewGame: false);
+
+    private void ReloadScene(bool startNewGame)
     {
         // The reload happens at the end of the frame; a second press before
         // then must not reload again.
@@ -773,8 +784,8 @@ public partial class MainView : Node2D
         StopSoyRefill();
         ClearIngredientMotion();
 
-        // The new scene starts a new game instead of showing the menu.
-        s_startNewGameOnLoad = true;
+        // Restart starts a new game straight away; otherwise the menu shows.
+        s_startNewGameOnLoad = startNewGame;
 
         // Pausing belongs to the tree, not the scene: never reload paused.
         GetTree().Paused = false;
@@ -837,6 +848,7 @@ public partial class MainView : Node2D
         _pausePanel = new PausePanel();
         _pausePanel.ResumePressed += ResumeGame;
         _pausePanel.HowToPlayPressed += () => OpenHowToPlay(HowToPlayReturn.Pause);
+        _pausePanel.MainMenuPressed += ReturnToMainMenu;
         AddChild(_pausePanel);
 
         _howToPlay = new HowToPlayPanel();
@@ -951,7 +963,7 @@ public partial class MainView : Node2D
                 break;
 
             case HowToPlayReturn.Pause:
-                _pausePanel.Show();
+                _pausePanel.Open(SaveStore.LoadResumable());
                 break;
 
             default:
@@ -973,7 +985,7 @@ public partial class MainView : Node2D
         }
 
         FreezeGame();
-        _pausePanel.Show();
+        _pausePanel.Open(SaveStore.LoadResumable());
     }
 
     private void ResumeGame()
