@@ -157,7 +157,6 @@ public partial class MainView : Node2D
     private bool _isHovering;
     private float _orderingTimer;
     private float _preparationTimer;
-    private const float CoreSpawnInterval = 3f;
     private float _coreSpawnTimer;
     private int _served;
     private int _leftAngry;
@@ -1499,6 +1498,19 @@ public partial class MainView : Node2D
 
 
     
+    /// <summary>
+    /// Seconds between customers on each day of the week: the stall gets
+    /// busier from Monday to Friday.
+    /// </summary>
+    private static float CoreSpawnInterval(int day) => day switch
+    {
+        1 => 15f,
+        2 => 13f,
+        3 => 11f,
+        4 => 9f,
+        _ => 8f,
+    };
+
     private void UpdateCoreSpawning(float delta)
     {
         if (_game == null)
@@ -1529,7 +1541,7 @@ public partial class MainView : Node2D
             if (SpawnCoreCustomer(slot))
             {
                 _coreSpawnTimer =
-                    CoreSpawnInterval;
+                    CoreSpawnInterval(_game.DayManager.CurrentDay);
 
                 return;
             }
