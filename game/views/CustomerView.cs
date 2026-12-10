@@ -117,6 +117,21 @@ public partial class CustomerView : Node2D
         WalkTo(path);
     }
 
+    
+    public void LeaveNeutral(params Vector2[] path)
+    {
+        _isLeaving = true;
+
+        _barBack.Visible = false;
+
+        _sprite.Frame = 0;
+
+        Modulate = Colors.White;
+
+        WalkTo(path);
+    }
+
+
     /// <summary>True if a screen point is on this customer's body.</summary>
     public bool ContainsGlobalPoint(Vector2 point) =>
         new Rect2(-FrameWidth / 2, -FrameHeight, FrameWidth, FrameHeight).HasPoint(ToLocal(point));
