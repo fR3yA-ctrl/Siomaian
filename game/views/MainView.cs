@@ -48,6 +48,11 @@ public partial class MainView : Node2D
     // station (a plain click, which uses the selected order's plate).
     private Ingredient? _dragIngredient;
 
+    // Temporary ingredient sprites: the one under the cursor while dragging
+    // and those flying between stations and boats. Cosmetic only.
+    private readonly IngredientFlights _flights = new();
+    private readonly System.Collections.Generic.List<FloatingIngredient> _floating = new();
+
     private Button _openStallButton = null!;
 
     private Button _shopButton = null!;
@@ -94,15 +99,6 @@ public partial class MainView : Node2D
     }
 
     private readonly record struct OrderTicket(OrderKind Kind, int SiomaiCount, string Description);
-
-    /// <summary>What an ingredient station puts on a plate during service.</summary>
-    private enum Ingredient
-    {
-        Siomai,
-        Calamansi,
-        SoySauce,
-        ChiliSauce,
-    }
 
     private sealed class ServiceSlot
     {
@@ -332,6 +328,8 @@ public partial class MainView : Node2D
 
                 UpdateCoreSpawning((float)delta);
 
+                UpdateIngredientMotion((float)delta);
+
                 UpdateCoreStall();
 
                 // Show the day's results once the core has closed. Done
@@ -516,7 +514,7 @@ public partial class MainView : Node2D
         bool left,
         bool shift)
     {
-        _dragIngredient = null;
+        CancelIngredientDrag();
 
         if (left)
         {
@@ -559,6 +557,10 @@ public partial class MainView : Node2D
         {
             // Applied on release: over a boat, or over the same station.
             _dragIngredient = ingredient;
+
+            if (ingredient is Ingredient picked)
+                PickUpIngredient(picked, point);
+
             return;
         }
 
@@ -705,7 +707,7 @@ public partial class MainView : Node2D
             return;
 
         StopSoyRefill();
-        _dragIngredient = null;
+        ClearIngredientMotion();
 
         _shopPanel.Open(_game.Stall);
     }
@@ -719,7 +721,7 @@ public partial class MainView : Node2D
         _dayEndShown = true;
 
         StopSoyRefill();
-        _dragIngredient = null;
+        ClearIngredientMotion();
         _shopPanel.Close();
 
         // The end-of-day checkpoint: written once per closed day.
@@ -769,7 +771,7 @@ public partial class MainView : Node2D
         _restarting = true;
 
         StopSoyRefill();
-        _dragIngredient = null;
+        ClearIngredientMotion();
 
         // The new scene starts a new game instead of showing the menu.
         s_startNewGameOnLoad = true;
@@ -810,7 +812,7 @@ public partial class MainView : Node2D
         _preparedSlotIndex = null;
         _preparedOrder = null;
 
-        _dragIngredient = null;
+        ClearIngredientMotion();
         _coreSpawnTimer = 0f;
         _coreSpawnsToday = 0;
 
@@ -850,7 +852,7 @@ public partial class MainView : Node2D
     private void FreezeGame()
     {
         StopSoyRefill();
-        _dragIngredient = null;
+        ClearIngredientMotion();
 
         _isHovering = false;
         Input.SetDefaultCursorShape(Input.CursorShape.Arrow);
@@ -1039,7 +1041,12 @@ public partial class MainView : Node2D
             // Ready: move as many as fit into the serving tray.
             case CookingState.Cooked:
             {
+                int inSteamer = steamer.PieceCount;
+                int inTray = stall.TraySiomaiCount;
+
                 int moved = stall.TransferCookedSiomaiToTray();
+
+                FlySteamerBatchToTray(inSteamer, inTray, moved);
 
                 if (moved == 0)
                 {
@@ -1119,43 +1126,66 @@ public partial class MainView : Node2D
         if (_dragIngredient is not Ingredient ingredient)
             return;
 
-        _dragIngredient = null;
-
         // The stall may have closed while the button was held.
         if (_game == null || !_game.DayManager.CanServeCustomers)
+        {
+            CancelIngredientDrag();
             return;
+        }
+
+        _dragIngredient = null;
 
         int boatSlot = BoatAt(point);
 
         if (boatSlot >= 0)
         {
-            AddIngredientTo(_slots[boatSlot], ingredient);
+            // Dropped on the boat: the plate shows it straight away.
+            if (AddIngredientTo(_slots[boatSlot], ingredient))
+                _flights.DropHeld();
+            else
+                _flights.ReturnHeld(StallView.StationCentre(ingredient));
+
             return;
         }
 
         if (IngredientAt(point) != ingredient)
-            return;   // dropped somewhere else: nothing happens
+        {
+            // Dropped somewhere else: nothing is used.
+            _flights.ReturnHeld(StallView.StationCentre(ingredient));
+            return;
+        }
 
         if (_selectedSlotIndex is not int selected)
         {
             _coreStatus = "Click a customer to select their order first.";
+            _flights.ReturnHeld(StallView.StationCentre(ingredient));
             return;
         }
 
-        AddIngredientTo(_slots[selected], ingredient);
+        // A click on the station: it goes to the selected order's boat.
+        ServiceSlot slot = _slots[selected];
+
+        if (AddIngredientTo(slot, ingredient))
+            FlyToBoat(slot, ingredient);
+        else
+            _flights.ReturnHeld(StallView.StationCentre(ingredient));
     }
 
-    private void AddIngredientTo(ServiceSlot slot, Ingredient ingredient)
+    /// <summary>
+    /// Adds one ingredient to the slot's plate through the core. True only
+    /// when the core added it.
+    /// </summary>
+    private bool AddIngredientTo(ServiceSlot slot, Ingredient ingredient)
     {
         if (_game == null)
-            return;
+            return false;
 
         if (!slot.IsRegistered ||
             slot.CoreCustomer is not { IsWaiting: true })
         {
             _coreStatus =
                 $"Slot {slot.Index + 1} has no order to prepare.";
-            return;
+            return false;
         }
 
         var stall = _game.Stall;
@@ -1188,7 +1218,7 @@ public partial class MainView : Node2D
                     _coreStatus += " (that one is burnt!)";
             }
 
-            return;
+            return true;
         }
 
         _coreStatus = ingredient switch
@@ -1203,6 +1233,8 @@ public partial class MainView : Node2D
                 "Soy sauce is empty. Hold right-click on the bottle.",
             _ => "This plate already has chili sauce.",
         };
+
+        return false;
     }
 
     /// <summary>Serves the slot's plate through CustomerQueue.ServeCustomer.</summary>
@@ -1246,6 +1278,7 @@ public partial class MainView : Node2D
 
         // A served plate can't be changed or reused.
         slot.CorePlate = new Plate();
+        _flights.CancelToBoat(slot.Index);
 
         SendCoreCustomerAway(slot, happy: happy);
 
@@ -1282,17 +1315,26 @@ public partial class MainView : Node2D
         var stall = _game.Stall;
         Plate plate = slot.CorePlate;
 
-        (string item, bool returned) = plate switch
+        // Where the item is drawn now, before it leaves the plate.
+        Vector2 from = plate.SiomaiCount > 0 &&
+                       !plate.HasChiliSauce && !plate.HasSoySauce && plate.CalamansiCount == 0
+            ? _stall.BoatSiomaiCentre(slot.Index, plate.SiomaiCount - 1, plate.SiomaiCount)
+            : _stall.BoatCondimentCentre(slot.Index);
+        CookingState lastSiomai = plate.SiomaiCount > 0
+            ? plate.Siomai[plate.SiomaiCount - 1]
+            : CookingState.Cooked;
+
+        (string item, Ingredient kind, bool returned) = plate switch
         {
             { HasChiliSauce: true } =>
-                ("chili sauce", stall.ReturnChiliSauceFromPlate(plate)),
+                ("chili sauce", Ingredient.ChiliSauce, stall.ReturnChiliSauceFromPlate(plate)),
             { HasSoySauce: true } =>
-                ("soy sauce", stall.ReturnSoySauceFromPlate(plate)),
+                ("soy sauce", Ingredient.SoySauce, stall.ReturnSoySauceFromPlate(plate)),
             { CalamansiCount: > 0 } =>
-                ("calamansi", stall.ReturnCalamansiFromPlate(plate)),
+                ("calamansi", Ingredient.Calamansi, stall.ReturnCalamansiFromPlate(plate)),
             { SiomaiCount: > 0 } =>
-                ("siomai", stall.ReturnSiomaiFromPlate(plate)),
-            _ => ("", false),
+                ("siomai", Ingredient.Siomai, stall.ReturnSiomaiFromPlate(plate)),
+            _ => ("", Ingredient.Siomai, false),
         };
 
         if (item.Length == 0)
@@ -1300,6 +1342,9 @@ public partial class MainView : Node2D
             _coreStatus = $"Slot {slot.Index + 1}'s boat is empty.";
             return;
         }
+
+        if (returned)
+            FlyBackToStation(slot, kind, from, lastSiomai);
 
         _coreStatus = returned
             ? $"Put back {item}. Slot {slot.Index + 1} boat: {DescribePlate(plate)}"
@@ -1321,7 +1366,10 @@ public partial class MainView : Node2D
         }
 
         if (_game.Stall.DiscardPlate(slot.CorePlate))
+        {
+            _flights.CancelToBoat(slot.Index);
             _coreStatus = $"Threw away slot {slot.Index + 1}'s plate.";
+        }
     }
 
     /// <summary>Throws away the next siomai in the serving tray (the one used first).</summary>
@@ -1333,6 +1381,187 @@ public partial class MainView : Node2D
         _coreStatus = _game.Stall.DiscardTraySiomai(0)
             ? "Threw away a siomai from the serving tray."
             : "The serving tray is empty.";
+    }
+
+    // ------------------------------------------- ingredient animations
+    // Cosmetic only: each one starts after the core has made the change,
+    // and only when it did, so nothing is delayed, repeated or faked.
+
+    /// <summary>
+    /// Shows the picked-up ingredient under the cursor, if the station has
+    /// one to give: an empty station gives nothing to drag.
+    /// </summary>
+    private void PickUpIngredient(Ingredient ingredient, Vector2 point)
+    {
+        if (_game == null)
+            return;
+
+        Stall stall = _game.Stall;
+
+        bool available = ingredient switch
+        {
+            Ingredient.Siomai => stall.TraySiomaiCount > 0,
+            Ingredient.Calamansi => stall.Calamansi.Quantity > 0,
+            Ingredient.SoySauce => stall.SoySauce.Quantity > 0,
+            _ => true,   // chili sauce never runs out
+        };
+
+        if (!available)
+            return;
+
+        // The tray gives its first siomai, so show that one's cooking.
+        CookingState state = ingredient == Ingredient.Siomai
+            ? stall.TraySiomai[0]
+            : CookingState.Cooked;
+
+        _flights.Hold(ingredient, state, point);
+    }
+
+    /// <summary>Ends a drag without using the ingredient: it goes back to its station.</summary>
+    private void CancelIngredientDrag()
+    {
+        if (_dragIngredient is Ingredient ingredient)
+            _flights.ReturnHeld(StallView.StationCentre(ingredient));
+
+        _dragIngredient = null;
+    }
+
+    /// <summary>Removes every temporary ingredient at once (pause, panels, day end, new day).</summary>
+    private void ClearIngredientMotion()
+    {
+        _dragIngredient = null;
+        _flights.Clear();
+        _stall.SetDropTargets(0, -1);
+        _stall.SetFloating(Array.Empty<FloatingIngredient>());
+    }
+
+    private void UpdateIngredientMotion(float delta)
+    {
+        // A release that went elsewhere (a button, outside the window)
+        // still ends the drag, without using the ingredient.
+        if (_dragIngredient != null && !Input.IsMouseButtonPressed(MouseButton.Left))
+            CancelIngredientDrag();
+
+        _flights.MoveHeld(_stall.GetLocalMousePosition());
+        _flights.Update(delta);
+    }
+
+    /// <summary>
+    /// While an ingredient is held: the boats it can go on, one bit per
+    /// slot. A boat qualifies if its customer is waiting for food and the
+    /// plate can still take that ingredient (one soy, one chili each).
+    /// </summary>
+    private int DropTargets()
+    {
+        if (_dragIngredient is not Ingredient ingredient ||
+            _flights.Held == null ||
+            _game is not { DayManager.CanServeCustomers: true })
+        {
+            return 0;
+        }
+
+        int targets = 0;
+
+        foreach (ServiceSlot slot in _slots)
+        {
+            Plate plate = slot.CorePlate;
+
+            bool canTake =
+                slot.IsRegistered &&
+                slot.CoreCustomer is { IsWaiting: true } &&
+                ingredient switch
+                {
+                    Ingredient.SoySauce => !plate.HasSoySauce,
+                    Ingredient.ChiliSauce => !plate.HasChiliSauce,
+                    _ => true,
+                };
+
+            if (canTake)
+                targets |= 1 << slot.Index;
+        }
+
+        return targets;
+    }
+
+    /// <summary>
+    /// After a click on a station added <paramref name="ingredient"/> to the
+    /// slot's plate: it flies from the station to the boat.
+    /// </summary>
+    private void FlyToBoat(ServiceSlot slot, Ingredient ingredient)
+    {
+        Plate plate = slot.CorePlate;
+
+        Vector2 to = ingredient == Ingredient.Siomai
+            ? _stall.BoatSiomaiCentre(slot.Index, plate.SiomaiCount - 1, plate.SiomaiCount)
+            : _stall.BoatCondimentCentre(slot.Index);
+
+        if (_flights.LaunchHeld(to, slot.Index))
+            return;
+
+        // Nothing was held (it can't normally happen): start at the station.
+        CookingState state = ingredient == Ingredient.Siomai
+            ? plate.Siomai[plate.SiomaiCount - 1]
+            : CookingState.Cooked;
+
+        _flights.Launch(ingredient, state, StallView.StationCentre(ingredient), to,
+                        FlightEnd.Boat, slot.Index, IngredientFlights.StationToBoatTime);
+    }
+
+    /// <summary>
+    /// After the core moved <paramref name="moved"/> cooked siomai from the
+    /// steamer (which held <paramref name="inSteamer"/>) to the tray (which
+    /// held <paramref name="inTray"/>): each flies across in turn.
+    /// </summary>
+    private void FlySteamerBatchToTray(int inSteamer, int inTray, int moved)
+    {
+        if (_game == null || moved <= 0)
+            return;
+
+        System.Collections.Generic.IReadOnlyList<CookingState> tray = _game.Stall.TraySiomai;
+        int trayCount = inTray + moved;
+
+        for (int i = 0; i < moved; i++)
+        {
+            // The pieces that leave are the steamer's last ones (front row
+            // first to go); each lands in its place at the end of the tray.
+            Vector2 from = _stall.SteamerSiomaiCentre(inSteamer - 1 - i, inSteamer);
+            Vector2 to = _stall.TraySiomaiCentre(inTray + i, trayCount);
+            CookingState state = inTray + i < tray.Count ? tray[inTray + i] : CookingState.Cooked;
+
+            _flights.Launch(Ingredient.Siomai, state, from, to, FlightEnd.Tray, -1,
+                            IngredientFlights.SteamerToTrayTime,
+                            delay: i * IngredientFlights.SteamerToTrayStagger);
+        }
+    }
+
+    /// <summary>
+    /// After the core put <paramref name="kind"/> back from the slot's plate:
+    /// it flies from the boat (or from mid-air, if it hadn't landed yet) to
+    /// its station.
+    /// </summary>
+    private void FlyBackToStation(ServiceSlot slot, Ingredient kind, Vector2 from, CookingState siomaiState)
+    {
+        if (_game == null)
+            return;
+
+        if (_flights.TryRecall(kind, slot.Index, out Vector2 inFlight))
+            from = inFlight;
+
+        Stall stall = _game.Stall;
+
+        (Vector2 to, FlightEnd end) = kind switch
+        {
+            // Put back at the end of the serving tray.
+            Ingredient.Siomai => (
+                _stall.TraySiomaiCentre(stall.TraySiomaiCount - 1, stall.TraySiomaiCount),
+                FlightEnd.Tray),
+            Ingredient.Calamansi => (StallView.StationCentre(kind), FlightEnd.CalamansiBin),
+            _ => (StallView.StationCentre(kind), FlightEnd.Station),
+        };
+
+        CookingState state = kind == Ingredient.Siomai ? siomaiState : CookingState.Cooked;
+
+        _flights.Launch(kind, state, from, to, end, -1, IngredientFlights.ReturnTime);
     }
 
     private static bool IsEmpty(Plate plate) =>
@@ -2152,17 +2381,22 @@ public partial class MainView : Node2D
                 order?.RequiresChiliSauce ?? false,
                 Regular: slot.IsRegistered && customer is RegularSuki);
 
-            // The boat shows the actual plate.
+            // The boat shows the actual plate, except what is still
+            // flying onto it.
             Plate plate = slot.CorePlate;
+
+            int Arriving(Ingredient kind) =>
+                _flights.Arriving(FlightEnd.Boat, kind, slot.Index);
 
             _stall.SetSlot(
                 slot.Index,
                 slot.Position.X,
                 card,
                 boatSiomai: plate.SiomaiCount,
-                boatSoy: plate.HasSoySauce,
-                boatCalamansi: plate.CalamansiCount > 0,
-                boatChili: plate.HasChiliSauce);
+                boatSoy: plate.HasSoySauce && Arriving(Ingredient.SoySauce) == 0,
+                boatCalamansi: plate.CalamansiCount > Arriving(Ingredient.Calamansi),
+                boatChili: plate.HasChiliSauce && Arriving(Ingredient.ChiliSauce) == 0,
+                boatSiomaiArriving: Arriving(Ingredient.Siomai));
         }
 
         _stall.SelectedSlot = _selectedSlotIndex ?? -1;
@@ -2181,11 +2415,17 @@ public partial class MainView : Node2D
                 OvercookTime: steamer.OvercookTime,
                 TraySiomai: stall.TraySiomai,
                 TrayCapacity: Stall.TrayCapacity,
-                CalamansiHalves: stall.Calamansi.Quantity,
+                CalamansiHalves: Math.Max(0, stall.Calamansi.Quantity -
+                    _flights.Arriving(FlightEnd.CalamansiBin, Ingredient.Calamansi)),
                 CalamansiCapacity: stall.Calamansi.Capacity,
                 SoyServings: stall.SoySauce.Quantity,
-                SoyCapacity: stall.SoySauce.Capacity));
+                SoyCapacity: stall.SoySauce.Capacity,
+                TrayArriving: _flights.Arriving(FlightEnd.Tray, Ingredient.Siomai)));
         }
+
+        _flights.Collect(_floating);
+        _stall.SetFloating(_floating);
+        _stall.SetDropTargets(DropTargets(), BoatAt(_stall.GetLocalMousePosition()));
     }
 
     private void HandleCustomerClick(int slotIndex)
