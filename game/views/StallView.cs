@@ -42,7 +42,8 @@ public partial class StallView : Node2D
 
     public static readonly Rect2I SteamerRect =
     new(12, 148, 96, 78);
-    private static readonly Rect2I ChiliJarRect = new(382, 160, 48, 66);
+    public static readonly Rect2I ChiliJarRect =
+    new(382, 160, 48, 66);
     public static readonly Rect2I SoyBottleRect =
     new(440, 140, 30, 86);
     public static readonly Rect2I CalamansiBinRect =
@@ -75,6 +76,23 @@ public partial class StallView : Node2D
     private readonly int[] _slotX = { 140, 240, 340 };
     private readonly OrderCard[] _cards = new OrderCard[SlotCount];
     private readonly int[] _boatSiomai = new int[SlotCount];
+    // Condiments on each boat's plate, drawn with the order card's icons.
+    private readonly OrderCard[] _boatExtras = new OrderCard[SlotCount];
+    private int _selectedSlot = -1;
+
+    /// <summary>Slot whose boat is outlined as the order being prepared, or -1 for none.</summary>
+    public int SelectedSlot
+    {
+        get => _selectedSlot;
+        set
+        {
+            if (_selectedSlot == value)
+                return;
+
+            _selectedSlot = value;
+            QueueRedraw();
+        }
+    }
 
     private Texture2D _siomai = null!;
     private Rect2I _siomaiVisible;
@@ -96,12 +114,17 @@ public partial class StallView : Node2D
         _font = ThemeDB.FallbackFont;
     }
 
-    /// <summary>Sets what one counter slot shows: its card and the siomai in its boat.</summary>
-    public void SetSlot(int index, float centreX, OrderCard card, int boatSiomai)
+    /// <summary>
+    /// Sets what one counter slot shows: its card, the siomai in its boat and,
+    /// optionally, which condiments are on the boat's plate.
+    /// </summary>
+    public void SetSlot(int index, float centreX, OrderCard card, int boatSiomai,
+                        bool boatSoy = false, bool boatCalamansi = false, bool boatChili = false)
     {
         _slotX[index] = Mathf.RoundToInt(centreX);
         _cards[index] = card;
         _boatSiomai[index] = boatSiomai;
+        _boatExtras[index] = new OrderCard(CardStatus.None, 0, boatSoy, boatCalamansi, boatChili);
         QueueRedraw();
     }
 
@@ -125,7 +148,23 @@ public partial class StallView : Node2D
         DrawBins();
 
         for (int i = 0; i < SlotCount; i++)
+            DrawBoatExtras(_slotX[i], _boatExtras[i]);
+
+        if (_selectedSlot >= 0 && _selectedSlot < SlotCount)
+            DrawRect(BoatRect(_slotX[_selectedSlot]), new Color(1f, 0.85f, 0.2f), filled: false, width: 1f);
+
+        for (int i = 0; i < SlotCount; i++)
             DrawOrderCard(_slotX[i] + CardOffsetX, CardTopY, _cards[i]);
+    }
+
+    /// <summary>Condiment icons on a boat's front lip, using the order card's icons.</summary>
+    private void DrawBoatExtras(int cx, OrderCard extras)
+    {
+        if (!extras.Soy && !extras.Calamansi && !extras.Chili)
+            return;
+
+        int frontY = BoatCentreY - _boat.GetHeight() / 2 + BoatFrontRow;
+        DrawExtras(cx - CardWidth / 2, frontY, extras);
     }
 
     // ---------------------------------------------------------------- stall
