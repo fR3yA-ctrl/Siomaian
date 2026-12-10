@@ -50,6 +50,15 @@ public partial class MainView : Node2D
 
     private Button _openStallButton = null!;
 
+    private Button _shopButton = null!;
+
+    private ShopPanel _shopPanel = null!;
+
+    private DayEndPanel _dayEndPanel = null!;
+
+    // True once the end-of-day panel has been shown for the current Close.
+    private bool _dayEndShown;
+
     private string _coreStatus =
         "Prepare your stall before opening.";
 
@@ -243,6 +252,8 @@ public partial class MainView : Node2D
 
             CreateOpenStallButton();
 
+            CreateShopAndDayEndPanels();
+
             UpdateCoreHud();
 
             return;
@@ -285,6 +296,14 @@ public partial class MainView : Node2D
                 UpdateCoreSpawning((float)delta);
 
                 UpdateCoreStall();
+
+                // Show the day's results once the core has closed. Done
+                // here, after the update, rather than in PhaseChanged.
+                if (_game.DayManager.CurrentPhase == DayPhase.Close &&
+                    !_dayEndShown)
+                {
+                    ShowDayEnd();
+                }
 
                 // Existing refill completion feedback.
                 if (_isHoldingSoy &&
@@ -583,6 +602,9 @@ public partial class MainView : Node2D
 
         StopSoyRefill();
 
+        // Never open with the supplier still on screen.
+        _shopPanel.Close();
+
         if (!_game.DayManager.OpenStall())
         {
             _coreStatus =
@@ -591,6 +613,145 @@ public partial class MainView : Node2D
 
         UpdateCoreHud();
     }
+
+
+    // ------------------------------------- supplier, day end and new days
+
+    private void CreateShopAndDayEndPanels()
+    {
+        _shopButton = new Button
+        {
+            Text = "Shop",
+            Position = new Vector2(208, 70),
+            Size = new Vector2(64, 18),
+            FocusMode = Control.FocusModeEnum.None,
+        };
+        _shopButton.AddThemeFontSizeOverride("font_size", 9);
+        _shopButton.Pressed += OnShopPressed;
+        AddChild(_shopButton);
+
+        // Added last so they draw over everything, buttons included.
+        _shopPanel = new ShopPanel();
+        AddChild(_shopPanel);
+
+        _dayEndPanel = new DayEndPanel();
+        _dayEndPanel.NextDayPressed += OnNextDayPressed;
+        _dayEndPanel.RestartPressed += OnRestartPressed;
+        AddChild(_dayEndPanel);
+    }
+
+    private bool IsPanelOpen =>
+        _shopPanel.Visible || _dayEndPanel.Visible;
+
+    private void OnShopPressed()
+    {
+        if (_game == null || !_game.Stall.CanPurchaseSupplies)
+            return;
+
+        StopSoyRefill();
+        _dragIngredient = null;
+
+        _shopPanel.Open(_game.Stall);
+    }
+
+    /// <summary>The core has closed: show the day's results (or the ending).</summary>
+    private void ShowDayEnd()
+    {
+        if (_game == null)
+            return;
+
+        _dayEndShown = true;
+
+        StopSoyRefill();
+        _dragIngredient = null;
+        _shopPanel.Close();
+
+        _dayEndPanel.ShowSummary(
+            _game.DayManager,
+            _game.Stall,
+            DayName(_game.DayManager.CurrentDay));
+    }
+
+    private void OnNextDayPressed()
+    {
+        if (_game == null)
+            return;
+
+        // The core moves to the next day's Prep, or refuses.
+        if (!_game.DayManager.NextDay())
+        {
+            _coreStatus = "The next day can't start.";
+            return;
+        }
+
+        // View clean-up, after the core has moved on.
+        ResetCoreServiceView();
+
+        _dayEndShown = false;
+        _dayEndPanel.Hide();
+
+        UpdateCoreStall();
+        UpdateCoreHud();
+    }
+
+    /// <summary>
+    /// Starts a fresh game by reloading the scene, so no controller,
+    /// customer view or event subscription from the old game survives.
+    /// </summary>
+    private void OnRestartPressed()
+    {
+        Input.SetDefaultCursorShape(Input.CursorShape.Arrow);
+        GetTree().ReloadCurrentScene();
+    }
+
+    /// <summary>
+    /// Clears every customer, slot, plate and interaction left from the
+    /// previous day. Called after a successful DayManager.NextDay.
+    /// </summary>
+    private void ResetCoreServiceView()
+    {
+        // Every customer view goes, including those still walking away.
+        foreach (Node child in _people.GetChildren())
+            child.QueueFree();
+
+        foreach (ServiceSlot slot in _slots)
+        {
+            slot.Customer = null;
+            slot.CoreCustomer = null;
+            slot.IsRegistered = false;
+            slot.RequestedOrder = null;
+            slot.State = SlotState.Empty;
+
+            // NextDay already emptied unserved plates; each slot starts
+            // the new day with a fresh one.
+            slot.CorePlate = new Plate();
+        }
+
+        _selectedSlotIndex = null;
+        _orderingSlotIndex = null;
+        _preparingSlotIndex = null;
+        _preparedSlotIndex = null;
+        _preparedOrder = null;
+
+        _dragIngredient = null;
+        _coreSpawnTimer = 0f;
+
+        // NextDay's ResetPreparation already stopped the core refill.
+        _isHoldingSoy = false;
+
+        _isHovering = false;
+        Input.SetDefaultCursorShape(Input.CursorShape.Arrow);
+    }
+
+    private static string DayName(int day) => day switch
+    {
+        1 => "Monday",
+        2 => "Tuesday",
+        3 => "Wednesday",
+        4 => "Thursday",
+        5 => "Friday",
+        _ => "Unknown"
+    };
 
 
 
@@ -946,15 +1107,7 @@ public partial class MainView : Node2D
         var day = _game.DayManager;
         var stall = _game.Stall;
 
-        string dayName = day.CurrentDay switch
-        {
-            1 => "Monday",
-            2 => "Tuesday",
-            3 => "Wednesday",
-            4 => "Thursday",
-            5 => "Friday",
-            _ => "Unknown"
-        };
+        string dayName = DayName(day.CurrentDay);
 
         _hud.Text =
             $"{dayName} | Day {day.CurrentDay}/5 | " +
@@ -1045,6 +1198,14 @@ public partial class MainView : Node2D
             !stall.IsPrepComplete() ||
             day.IsGameOver;
 
+        // The supplier only sells during Prep.
+        _shopButton.Visible =
+            stall.CanPurchaseSupplies &&
+            !day.IsGameOver;
+
+        if (_shopPanel.Visible)
+            _controlsHint.Text = "Buy supplies, then Close";
+
 
         if (day.CurrentPhase == DayPhase.Prep)
         {
@@ -1105,8 +1266,10 @@ public partial class MainView : Node2D
         bool hoveringBoat =
             serving && BoatAt(point) >= 0;
 
+        // Nothing behind an open panel can be clicked.
         bool hovering =
-            hoveringStation || hoveringCustomer || hoveringBoat;
+            !IsPanelOpen &&
+            (hoveringStation || hoveringCustomer || hoveringBoat);
 
         if (hovering == _isHovering)
             return;
