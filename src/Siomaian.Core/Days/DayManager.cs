@@ -36,7 +36,9 @@ public class DayManager
 
     public float TimeRemaining { get; private set; }
 
-    public int Reputation { get; private set; } = 100;
+    private readonly Reputation _reputation = new();
+
+    public int Reputation => _reputation.Value;
 
     public int CustomersServed { get; private set; }
 
@@ -137,6 +139,7 @@ public class DayManager
         DailyTips += tip;
     }
 
+    
     public void ChangeReputation(int amount)
     {
         if (IsGameOver ||
@@ -145,20 +148,20 @@ public class DayManager
             return;
         }
 
-        int minimum = IsTutorial ? 1 : 0;
+        _reputation.Change(
+            amount,
+            protectedMode: IsTutorial);
 
-        Reputation = Math.Clamp(
-            Reputation + amount,
-            minimum,
-            100);
-
-        if (Reputation == 0)
+        if (_reputation.IsDepleted)
         {
             Result = GameResult.LostReputation;
+
             ChangePhase(DayPhase.Close);
+
             DayEnded?.Invoke();
         }
     }
+
 
     private void CloseStall()
     {

@@ -63,4 +63,56 @@ public class Plate
             && HasSoySauce == requiresSoySauce
             && HasChiliSauce == requiresChiliSauce;
     }
+
+
+internal bool TryRemoveSiomai(
+    int index,
+    out CookingState state)
+{
+    state = default;
+
+    if (IsServed ||
+        index < 0 ||
+        index >= _siomai.Count)
+    {
+        return false;
+    }
+
+    state = _siomai[index];
+
+    _siomai.RemoveAt(index);
+
+    return true;
+}
+
+internal bool TryRemoveCalamansi()
+{
+    if (IsServed || CalamansiCount == 0)
+        return false;
+
+    CalamansiCount--;
+
+    return true;
+}
+
+    internal bool TryRemoveSoySauce()
+    {
+        if (IsServed || !HasSoySauce)
+            return false;
+
+        HasSoySauce = false;
+
+        return true;
+    }
+
+    internal bool TryRemoveChiliSauce()
+    {
+        if (IsServed || !HasChiliSauce)
+            return false;
+
+        HasChiliSauce = false;
+
+        return true;
+    }
+
 }

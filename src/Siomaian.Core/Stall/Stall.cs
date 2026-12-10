@@ -101,10 +101,21 @@ public class Stall
         }
     }
 
+
     public bool AddSiomaiToPlate(Plate plate)
     {
         if (plate.IsServed)
             return false;
+
+        if (_returnedSiomai.Count > 0)
+        {
+            CookingState returnedState =
+                _returnedSiomai.Dequeue();
+
+            plate.AddSiomai(returnedState);
+
+            return true;
+        }
 
         if (!Steamer.TryTake(out CookingState state))
             return false;
@@ -113,6 +124,7 @@ public class Stall
 
         return true;
     }
+
 
     public bool AddCalamansiToPlate(Plate plate)
     {
@@ -138,6 +150,24 @@ public class Stall
         plate.AddSoySauce();
 
         return true;
+    }
+
+        public bool ReturnSoySauceFromPlate(Plate plate)
+    {
+        if (SoySauce.IsFull)
+            return false;
+
+        if (!plate.TryRemoveSoySauce())
+            return false;
+
+        SoySauce.Add(1);
+
+        return true;
+    }
+
+    public bool ReturnChiliSauceFromPlate(Plate plate)
+    {
+        return plate.TryRemoveChiliSauce();
     }
 
     public bool AddChiliSauceToPlate(Plate plate)
@@ -168,6 +198,12 @@ public class Stall
         SoySauce.Clear();
         Steamer.Clear();
 
-        // Raw inventory and wallet carry over.
+        _returnedSiomai.Clear();
     }
+
+    private readonly Queue<CookingState> _returnedSiomai
+    = new();
+
+    public int ReturnedSiomaiCount =>
+    _returnedSiomai.Count;
 }
