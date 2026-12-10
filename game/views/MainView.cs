@@ -158,6 +158,10 @@ public partial class MainView : Node2D
     private float _orderingTimer;
     private float _preparationTimer;
     private float _coreSpawnTimer;
+
+    // Set once Restart is pressed: the scene is about to reload, so nothing
+    // else may update, spawn or change the old game.
+    private bool _restarting;
     private int _served;
     private int _leftAngry;
     private int? _orderingSlotIndex;
@@ -184,16 +188,11 @@ public partial class MainView : Node2D
                 _coreStatus =
                     "Prepare your stall before opening.";
 
-                _controlsHint.Text =
-                    "Click stations to prepare";
-
                 break;
 
             case DayPhase.Open:
                 _coreStatus =
                     "The stall is now open!";
-
-                _controlsHint.Text = "Click customers to order";
 
                 break;
 
@@ -216,8 +215,6 @@ public partial class MainView : Node2D
 
                 _ => "The stall is now closed."
             };
-
-            _controlsHint.Text = "End of day";
 
             break;
                 
@@ -247,11 +244,14 @@ public partial class MainView : Node2D
             _game.DayManager.PhaseChanged +=
                 OnCorePhaseChanged;
 
-            _controlsHint.Text = "Click customers to order";
-
+            // UpdateCoreHud sets the controls hint for each phase.
             CreateOpenStallButton();
 
             CreateShopAndDayEndPanels();
+
+            // Show the real (empty) stations from the first frame, never
+            // the decorative full ones.
+            UpdateCoreStall();
 
             UpdateCoreHud();
 
@@ -271,7 +271,7 @@ public partial class MainView : Node2D
     {
         if (_coreMode)
         {
-            if (_game != null)
+            if (_game != null && !_restarting)
             {
                 var stall = _game.Stall;
 
@@ -421,7 +421,7 @@ public partial class MainView : Node2D
     /// </summary>
     private void HandleCoreInput(InputEvent @event)
     {
-        if (_game == null)
+        if (_game == null || _restarting)
             return;
 
         if (@event is not InputEventMouseButton mouse ||
@@ -673,7 +673,7 @@ public partial class MainView : Node2D
 
     private void OnNextDayPressed()
     {
-        if (_game == null)
+        if (_game == null || _restarting)
             return;
 
         // The core moves to the next day's Prep, or refuses.
@@ -699,6 +699,16 @@ public partial class MainView : Node2D
     /// </summary>
     private void OnRestartPressed()
     {
+        // The reload happens at the end of the frame; a second press before
+        // then must not reload again.
+        if (_restarting)
+            return;
+
+        _restarting = true;
+
+        StopSoyRefill();
+        _dragIngredient = null;
+
         Input.SetDefaultCursorShape(Input.CursorShape.Arrow);
         GetTree().ReloadCurrentScene();
     }
@@ -1106,87 +1116,44 @@ public partial class MainView : Node2D
         var day = _game.DayManager;
         var stall = _game.Stall;
 
-        string dayName = DayName(day.CurrentDay);
-
-        _hud.Text =
-            $"{dayName} | Day {day.CurrentDay}/5 | " +
-            $"P{stall.Wallet.Balance:0} | " +
-            $"Rep: {day.Reputation}/100";
-
-        // Display the current phase and interaction feedback.
-        _interactionStatus.Text =
-            $"{day.CurrentPhase}: {_coreStatus}";
-
-        int rawSiomai = stall.Inventory.GetQuantity("RawSiomai");
-        int rawCalamansi = stall.Inventory.GetQuantity("Calamansi");
-        int rawSoy = stall.Inventory.GetQuantity("SoySauce");
-
-        string steamerStatus;
-
-        if (stall.Steamer.PieceCount == 0)
+        // Top line: the day, the phase and, while open, the time left.
+        string phase = day.CurrentPhase switch
         {
-            steamerStatus = "Empty";
-        }
-        else
+            DayPhase.Prep => "Preparing",
+            DayPhase.Open when day.TimeRemaining > 0 =>
+                $"Open · {FormatTime(day.TimeRemaining)} left",
+            DayPhase.Open => "Open · last orders",
+            _ => "Closed",
+        };
+
+        SetHudText(_hud,
+            $"{DayName(day.CurrentDay)} · Day {day.CurrentDay} of {DayManager.TotalDays} · {phase}");
+
+        // Dialogue and feedback.
+        SetHudText(_interactionStatus, _coreStatus);
+
+        // Raw supplies left. Prepared amounts are shown at the stations.
+        SetHudText(_orderLabel,
+            $"Stock: {stall.Inventory.GetQuantity("RawSiomai")} siomai · " +
+            $"{stall.Inventory.GetQuantity("Calamansi")} calamansi · " +
+            $"{stall.Inventory.GetQuantity("SoySauce")} soy sauce");
+
+        SetHudText(_prepLabel,
+            $"Wallet P{stall.Wallet.Balance:0} · Reputation {day.Reputation}/100");
+
+        string hint = day.CurrentPhase switch
         {
-            
-            steamerStatus = stall.Steamer.State switch
-            {
-                CookingState.Raw =>
-                    $"Cook {Math.Max(0f,
-                        stall.Steamer.CookingTime -
-                        stall.Steamer.ElapsedTime):0.0}s",
+            DayPhase.Prep => "Click the stations to prepare",
+            DayPhase.Open when day.TimeRemaining > 0 =>
+                "Left: add or serve · Right: refill or put back",
+            DayPhase.Open => "Serve the remaining orders",
+            _ => "End of day",
+        };
 
-                CookingState.Cooked =>
-                    $"Ready {Math.Max(0f,
-                        stall.Steamer.OvercookTime -
-                        stall.Steamer.ElapsedTime):0.0}s",
+        if (_shopPanel.Visible)
+            hint = "Buy supplies, then close the shop";
 
-                CookingState.Overcooked => "Burnt",
-
-                _ => "Unknown"
-            };
-
-        }
-
-        // Prepared ingredients: steamer, calamansi halves, soy sauce.
-        string stations =
-            $"S:{steamerStatus} " +
-            $"C:{stall.Calamansi.Quantity}/{stall.Calamansi.Capacity} " +
-            $"Y:{stall.SoySauce.Quantity}/{stall.SoySauce.Capacity}";
-
-        if (day.CurrentPhase == DayPhase.Prep)
-        {
-            // Available raw supplies.
-            _orderLabel.Text =
-                $"Stock: {rawSiomai} S, {rawCalamansi} C, {rawSoy} Y";
-
-            _prepLabel.Text = stations;
-
-            _controlsHint.Text = "Click stations to prepare";
-        }
-        else
-        {
-            // During service the stations stay visible beside the timer.
-            _orderLabel.Text = stall.ReturnedSiomaiCount > 0
-                ? $"{stations} Back:{stall.ReturnedSiomaiCount}"
-                : stations;
-
-            int seconds = (int)Math.Ceiling(
-                day.TimeRemaining);
-
-            _prepLabel.Text =
-                $"Time {seconds / 60:00}:{seconds % 60:00} " +
-                $"Raw {rawSiomai}/{rawCalamansi}/{rawSoy}";
-
-            if (day.CurrentPhase == DayPhase.Open)
-            {
-                // Time is up, but customers who ordered still wait.
-                _controlsHint.Text = day.TimeRemaining > 0
-                    ? "L add/serve, R refill/return, Shift+R bin"
-                    : "Finish remaining orders";
-            }
-        }
+        SetHudText(_controlsHint, hint);
 
         // Open Stall button state.
         _openStallButton.Visible =
@@ -1201,10 +1168,6 @@ public partial class MainView : Node2D
         _shopButton.Visible =
             stall.CanPurchaseSupplies &&
             !day.IsGameOver;
-
-        if (_shopPanel.Visible)
-            _controlsHint.Text = "Buy supplies, then Close";
-
 
         if (day.CurrentPhase == DayPhase.Prep)
         {
@@ -1231,6 +1194,45 @@ public partial class MainView : Node2D
 
     
     
+    /// <summary>Minutes and seconds, rounded up: 2:45.</summary>
+    private static string FormatTime(float seconds)
+    {
+        int whole = (int)Math.Ceiling(seconds);
+        return $"{whole / 60}:{whole % 60:00}";
+    }
+
+#if DEBUG
+    private readonly System.Collections.Generic.Dictionary<Label, float> _hudLabelWidths = new();
+#endif
+
+    /// <summary>
+    /// Sets a HUD label's text. In debug builds, warns once if the text is
+    /// wider than the label's box, so clipped or overlapping text shows up.
+    /// </summary>
+    private void SetHudText(Label label, string text)
+    {
+        if (label.Text == text)
+            return;
+
+        label.Text = text;
+
+#if DEBUG
+        // A label grows to fit its text, so compare with the size in the scene.
+        if (!_hudLabelWidths.TryGetValue(label, out float box))
+        {
+            box = label.Size.X;
+            _hudLabelWidths[label] = box;
+        }
+
+        Font font = label.GetThemeFont("font");
+        int size = label.GetThemeFontSize("font_size");
+        float width = font.GetStringSize(text, HorizontalAlignment.Left, -1, size).X;
+
+        if (width > box)
+            GD.PushWarning($"HUD text wider than its label ({width:0} > {box:0}): {text}");
+#endif
+    }
+
     private void UpdateCoreHoverCursor()
     {
         if (_game == null)
@@ -1867,6 +1869,25 @@ public partial class MainView : Node2D
         }
 
         _stall.SelectedSlot = _selectedSlotIndex ?? -1;
+
+        // The stations show what the core holds: nothing is counted here.
+        if (_game != null)
+        {
+            Stall stall = _game.Stall;
+            Steamer steamer = stall.Steamer;
+
+            _stall.SetStations(new StallView.StationDisplay(
+                SteamerPieces: steamer.PieceCount,
+                SteamerState: steamer.State,
+                SteamerElapsed: steamer.ElapsedTime,
+                CookingTime: steamer.CookingTime,
+                OvercookTime: steamer.OvercookTime,
+                ReturnedSiomai: stall.ReturnedSiomai,
+                CalamansiHalves: stall.Calamansi.Quantity,
+                CalamansiCapacity: stall.Calamansi.Capacity,
+                SoyServings: stall.SoySauce.Quantity,
+                SoyCapacity: stall.SoySauce.Capacity));
+        }
     }
 
     private void HandleCustomerClick(int slotIndex)

@@ -1,4 +1,8 @@
+using System.Collections.Generic;
+
 using Godot;
+
+using Siomaian.Core;
 
 namespace Siomaian.Views;
 
@@ -6,7 +10,9 @@ namespace Siomaian.Views;
 /// Draws the stall in front of the customers: awning, counter, steamer, siomai
 /// tray, condiments, ingredient bins, one paper boat per counter slot and each
 /// customer's order card. Display only: MainView decides what each slot shows
-/// and calls <see cref="SetSlot"/> every frame.
+/// and calls <see cref="SetSlot"/> every frame. In core mode it also calls
+/// <see cref="SetStations"/>, so the steamer, tray, calamansi bin and soy
+/// bottle show what the core holds; otherwise they keep a decorative look.
 /// [Tool] makes Godot run this script in the editor too, so the stall shows
 /// while you edit main.tscn, not only when the game runs.
 /// </summary>
@@ -26,6 +32,22 @@ public partial class StallView : Node2D
 
     /// <summary>One customer's card: their status and, once ordered, what they asked for.</summary>
     public readonly record struct OrderCard(CardStatus Status, int SiomaiCount, bool Soy, bool Calamansi, bool Chili);
+
+    /// <summary>
+    /// What the stations hold, copied from the core each frame. Only drawn,
+    /// never changed here: the core decides cooking, stock and timing.
+    /// </summary>
+    public sealed record StationDisplay(
+        int SteamerPieces,
+        CookingState SteamerState,
+        float SteamerElapsed,
+        float CookingTime,
+        float OvercookTime,
+        IReadOnlyList<CookingState> ReturnedSiomai,
+        int CalamansiHalves,
+        int CalamansiCapacity,
+        int SoyServings,
+        int SoyCapacity);
 
     // ---- Layout, in pixels of the 480x270 game screen ----
     public const int SlotCount = 3;
@@ -80,6 +102,14 @@ public partial class StallView : Node2D
     private readonly OrderCard[] _boatExtras = new OrderCard[SlotCount];
     private int _selectedSlot = -1;
 
+    // Null until MainView passes core state (legacy mode and the editor):
+    // the stations then keep their decorative look.
+    private StationDisplay? _stations;
+
+    // A cooked batch with this many seconds or fewer before it overcooks
+    // is shown as burning soon.
+    private const float BurningSoonSeconds = 10f;
+
     /// <summary>Slot whose boat is outlined as the order being prepared, or -1 for none.</summary>
     public int SelectedSlot
     {
@@ -128,6 +158,13 @@ public partial class StallView : Node2D
         QueueRedraw();
     }
 
+    /// <summary>Shows the stations' real contents (core mode).</summary>
+    public void SetStations(StationDisplay stations)
+    {
+        _stations = stations;
+        QueueRedraw();
+    }
+
     /// <summary>Screen area of the paper boat in front of the slot centred on <paramref name="centreX"/>.</summary>
     public Rect2 BoatRect(float centreX) =>
         new(TopLeftFromCentre(_boat, new Vector2I(Mathf.RoundToInt(centreX), BoatCentreY)), _boat.GetSize());
@@ -149,6 +186,9 @@ public partial class StallView : Node2D
 
         for (int i = 0; i < SlotCount; i++)
             DrawBoatExtras(_slotX[i], _boatExtras[i]);
+
+        if (_stations != null)
+            DrawStationIndicators(_stations);
 
         if (_selectedSlot >= 0 && _selectedSlot < SlotCount)
             DrawRect(BoatRect(_slotX[_selectedSlot]), new Color(1f, 0.85f, 0.2f), filled: false, width: 1f);
@@ -241,17 +281,68 @@ public partial class StallView : Node2D
         int backCount = Mathf.Max(1, (w - 6 - _siomaiVisible.Size.X) / spacing + 1);
         int frontFoot = faceTop + 2, backFoot = frontFoot - _siomaiVisible.Size.Y + 2;
         int cx = x + w / 2;
-        DrawSiomaiRow(cx, backFoot, backCount, spacing);
-        DrawSiomaiRow(cx, frontFoot, backCount - 1, spacing);
+
+        if (_stations == null)
+        {
+            // Decorative: a full tray.
+            DrawSiomaiRow(cx, backFoot, backCount, spacing);
+            DrawSiomaiRow(cx, frontFoot, backCount - 1, spacing);
+        }
+        else
+        {
+            // Core mode: only the siomai put back from plates.
+            DrawReturnedSiomai(_stations.ReturnedSiomai, cx, w - 6, backFoot, frontFoot, backCount, spacing);
+        }
 
         Fill(x, faceTop, w, sideHeight, new Color(0.78f, 0.8f, 0.84f));
         Fill(x, faceTop - 1, w, 2, new Color(0.93f, 0.94f, 0.96f));
-        DrawCentredText("PREP", x, w, bottom - 3, new Color(0.45f, 0.47f, 0.5f));
+
+        if (_stations == null)
+        {
+            DrawCentredText("PREP", x, w, bottom - 3, new Color(0.45f, 0.47f, 0.5f));
+        }
+        else
+        {
+            int count = _stations.ReturnedSiomai.Count;
+            DrawCentredText($"Returned siomai: {count}", x, w, bottom - 3,
+                count > 0 ? Ink : new Color(0.45f, 0.47f, 0.5f));
+        }
+    }
+
+    // At most this many returned siomai are drawn; the label gives the exact count.
+    private const int MaxTraySiomaiDrawn = 14;
+
+    /// <summary>
+    /// Returned siomai in the tray, first back row then front row, each in
+    /// its own cooking state. Up to 7 use the decorative tray's spacing;
+    /// more squeeze closer together.
+    /// </summary>
+    private void DrawReturnedSiomai(IReadOnlyList<CookingState> pieces, int cx, int innerWidth,
+                                    int backFoot, int frontFoot, int backCapacity, int spacing)
+    {
+        int count = Mathf.Min(pieces.Count, MaxTraySiomaiDrawn);
+        if (count == 0)
+            return;
+
+        int back, rowSpacing = spacing;
+        if (count <= backCapacity * 2 - 1)
+        {
+            back = Mathf.Min(count, backCapacity);
+        }
+        else
+        {
+            back = (count + 1) / 2;
+            rowSpacing = Mathf.Min(spacing, (innerWidth - _siomaiVisible.Size.X) / (back - 1));
+        }
+
+        DrawSiomaiRow(cx, backFoot, pieces, 0, back, rowSpacing);
+        DrawSiomaiRow(cx, frontFoot, pieces, back, count - back, rowSpacing);
     }
 
     private void DrawSteamer()
     {
         // Closed steamer seen from higher up: the lid takes most of the shape.
+        // In core mode it is drawn open, showing the batch inside.
         Rect2I r = SteamerRect;
         int cx = r.Position.X + r.Size.X / 2, rx = r.Size.X / 2, ry = 26;
         int lidY = r.Position.Y + ry, baseY = r.End.Y - ry;
@@ -266,12 +357,65 @@ public partial class StallView : Node2D
         Fill(r.Position.X - 4, lidY + 6, 4, 6, metalDark);   // handles
         Fill(r.End.X, lidY + 6, 4, 6, metalDark);
 
+        if (_stations != null)
+        {
+            DrawOpenSteamerTop(_stations, cx, lidY, rx, ry, metalLight);
+            return;
+        }
+
         FillEllipse(cx, lidY, rx, ry, metalLight);
         FillEllipse(cx, lidY, rx - 4, ry - 3, metal);
         FillEllipse(cx, lidY - 2, rx - 18, ry - 11, metalLight);
         FillEllipse(cx, lidY - 4, 5, 3, metalDark);           // knob
         FillEllipse(cx, lidY - 5, 3, 2, metalLight);
     }
+
+    /// <summary>
+    /// The steamer without its lid: the rim, the basket and exactly the
+    /// pieces in the batch (up to 8, back row of 4 first), tinted by their
+    /// cooking state. The front of the rim is drawn again on top so the
+    /// pieces sit inside. Steam rises while the batch is still raw.
+    /// </summary>
+    private void DrawOpenSteamerTop(StationDisplay s, int cx, int lidY, int rx, int ry, Color rim)
+    {
+        FillEllipse(cx, lidY, rx, ry, rim);
+        FillEllipse(cx, lidY, rx - 4, ry - 3, new Color(0.55f, 0.44f, 0.28f));   // bamboo basket
+        for (int dy = -14; dy <= 14; dy += 7)
+        {
+            int half = HalfWidth(rx - 6, ry - 4, dy);
+            if (half > 0)
+                Fill(cx - half, lidY + dy, half * 2, 1, new Color(0.47f, 0.37f, 0.23f));   // slats
+        }
+
+        int count = Mathf.Clamp(s.SteamerPieces, 0, SteamerPiecesPerRow * 2);
+        int back = Mathf.Min(count, SteamerPiecesPerRow);
+        Color tint = SiomaiTint(s.SteamerState);
+        DrawSiomaiRow(cx, lidY + 4, back, SteamerBackSpacing, tint);
+        DrawSiomaiRow(cx, lidY + 18, count - back, SteamerFrontSpacing, tint);
+
+        FillEllipseFrontRim(cx, lidY, rx, ry, 4, rim);
+
+        if (count > 0 && s.SteamerState == CookingState.Raw)
+        {
+            var steam = new Color(1f, 1f, 1f, 0.45f);
+            FillEllipse(cx - 20, lidY - ry - 2, 6, 3, steam);
+            FillEllipse(cx, lidY - ry - 5, 7, 3, steam);
+            FillEllipse(cx + 20, lidY - ry - 2, 6, 3, steam);
+        }
+    }
+
+    // A full batch of 8: two rows of 4, the back row a little narrower.
+    private const int SteamerPiecesPerRow = 4;
+    private const int SteamerBackSpacing = 18;
+    private const int SteamerFrontSpacing = 17;
+
+    /// <summary>Raw siomai look pinker, overcooked ones dark brown.</summary>
+    private static Color SiomaiTint(CookingState state) => state switch
+    {
+        CookingState.Raw => new Color(1f, 0.8f, 0.78f),
+        CookingState.Overcooked => new Color(0.55f, 0.4f, 0.32f),
+        _ => Colors.White,
+    };
 
     private void DrawChiliJar()
     {
@@ -300,9 +444,34 @@ public partial class StallView : Node2D
         var cap = new Color(0.8f, 0.2f, 0.15f);
 
         FillEllipse(cx + 2, bottom - 3, rx + 3, 6, new Color(0f, 0f, 0f, 0.2f));
-        FillEllipse(cx, bottom - 7, rx, 7, body);
-        Fill(r.Position.X, top + 18, r.Size.X, bottom - 7 - (top + 18), body);
-        FillEllipse(cx, top + 18, rx, 7, body);
+
+        if (_stations == null)
+        {
+            // Decorative: a full bottle.
+            FillEllipse(cx, bottom - 7, rx, 7, body);
+            Fill(r.Position.X, top + 18, r.Size.X, bottom - 7 - (top + 18), body);
+            FillEllipse(cx, top + 18, rx, 7, body);
+        }
+        else
+        {
+            // Core mode: see-through bottle filled to the servings poured in.
+            var glass = new Color(0.66f, 0.6f, 0.54f);
+            FillEllipse(cx, bottom - 7, rx, 7, glass);
+            Fill(r.Position.X, top + 18, r.Size.X, bottom - 7 - (top + 18), glass);
+            FillEllipse(cx, top + 18, rx, 7, glass);
+
+            int servings = _stations.SoyServings, capacity = _stations.SoyCapacity;
+            if (servings > 0 && capacity > 0)
+            {
+                float level = Mathf.Clamp((float)servings / capacity, 0f, 1f);
+                int bodyHeight = bottom - 7 - (top + 18);
+                int liquidTop = bottom - 7 - Mathf.RoundToInt(bodyHeight * level);
+                FillEllipse(cx, bottom - 7, rx, 7, body);
+                Fill(r.Position.X, liquidTop, r.Size.X, bottom - 7 - liquidTop, body);
+                if (servings >= capacity)
+                    FillEllipse(cx, top + 18, rx, 7, body);
+            }
+        }
         Fill(cx - 7, top + 10, 14, 8, cap);
         DrawColoredPolygon(new[] { new Vector2(cx - 4, top + 10), new Vector2(cx + 4, top + 10),
                                    new Vector2(cx + 1, top), new Vector2(cx - 1, top) }, cap);
@@ -342,12 +511,32 @@ public partial class StallView : Node2D
         const int rows = 3, columnStep = 12;
         int rowStep = (innerH - h) / (rows - 1);
 
+        // Every place a half can go, back row first.
+        var places = new List<Vector2I>();
         for (int row = 0; row < rows; row++)
         {
             int shift = row % 2 == 0 ? 0 : columnStep / 2;
             for (int x = left + shift; x + w <= left + innerW; x += columnStep)
-                DrawTexture(_calamansiHalf, new Vector2(x, top + row * rowStep));
+                places.Add(new Vector2I(x, top + row * rowStep));
         }
+
+        if (_stations == null)
+        {
+            // Decorative: a full bin.
+            foreach (Vector2I place in places)
+                DrawTexture(_calamansiHalf, place);
+            return;
+        }
+
+        // Core mode: exactly the prepared halves. They fill the front row
+        // first, so a few halves are easy to see; drawn back to front.
+        int count = Mathf.Clamp(_stations.CalamansiHalves, 0, places.Count);
+        var filled = new List<Vector2I>(places);
+        filled.Sort((a, b) => a.Y != b.Y ? b.Y.CompareTo(a.Y) : a.X.CompareTo(b.X));   // front row first
+        filled = filled.GetRange(0, count);
+        filled.Sort((a, b) => a.Y != b.Y ? a.Y.CompareTo(b.Y) : a.X.CompareTo(b.X));
+        foreach (Vector2I place in filled)
+            DrawTexture(_calamansiHalf, place);
     }
 
     /// <summary>One puso: a woven diamond, 14 wide and 16 tall, centred on (cx, cy).</summary>
@@ -370,6 +559,90 @@ public partial class StallView : Node2D
                     Fill(cx + dx, cy + dy, 1, 1, weave);
         }
         Fill(cx, cy - 12, 1, 4, edge);   // leaf tail
+    }
+
+    // ------------------------------------------------------ station labels
+    // Drawn, not Controls, so they never catch the mouse.
+
+    private enum SteamerLook
+    {
+        Empty,
+        Cooking,
+        Ready,
+        BurningSoon,
+        Burnt,
+    }
+
+    /// <summary>
+    /// How the steamer label reads, from the core's state and times: the look,
+    /// whole seconds left (to cooked, or to overcooked) and how full the bar is.
+    /// </summary>
+    private static (SteamerLook Look, int SecondsLeft, float Bar) DescribeSteamer(StationDisplay s)
+    {
+        if (s.SteamerPieces <= 0)
+            return (SteamerLook.Empty, 0, 0f);
+
+        switch (s.SteamerState)
+        {
+            case CookingState.Raw:
+            {
+                float left = Mathf.Max(0f, s.CookingTime - s.SteamerElapsed);
+                return (SteamerLook.Cooking, Mathf.CeilToInt(left),
+                        Mathf.Clamp(s.SteamerElapsed / s.CookingTime, 0f, 1f));
+            }
+            case CookingState.Cooked:
+            {
+                // The bar empties as the safe serving time runs out.
+                float left = Mathf.Max(0f, s.OvercookTime - s.SteamerElapsed);
+                float window = s.OvercookTime - s.CookingTime;
+                float bar = window > 0f ? Mathf.Clamp(left / window, 0f, 1f) : 0f;
+                return (left <= BurningSoonSeconds ? SteamerLook.BurningSoon : SteamerLook.Ready,
+                        Mathf.CeilToInt(left), bar);
+            }
+            default:
+                return (SteamerLook.Burnt, 0, 1f);
+        }
+    }
+
+    private void DrawStationIndicators(StationDisplay s)
+    {
+        // Steamer: a coloured status strip and a bar, under the steamer.
+        (SteamerLook look, int secondsLeft, float bar) = DescribeSteamer(s);
+        (string text, Color colour, Color textColour) = look switch
+        {
+            SteamerLook.Cooking => ($"COOKING {secondsLeft} s", new Color(0.93f, 0.78f, 0.2f), Ink),
+            SteamerLook.Ready => ($"READY: {s.SteamerPieces}", new Color(0.4f, 0.72f, 0.36f), Ink),
+            SteamerLook.BurningSoon => ($"BURNING SOON {secondsLeft} s", new Color(0.95f, 0.55f, 0.15f), Ink),
+            SteamerLook.Burnt => ("BURNT", new Color(0.8f, 0.18f, 0.12f), Colors.White),
+            _ => ("EMPTY", new Color(0.55f, 0.55f, 0.55f), Colors.White),
+        };
+
+        const int stripX = 8, stripY = 235, stripW = 104, stripH = 11;
+        Fill(stripX, stripY, stripW, stripH, colour);
+        DrawCentredText(text, stripX, stripW, stripY + 9, textColour);
+
+        const int barY = stripY + 14, barH = 4;
+        Fill(stripX, barY, stripW, barH, new Color(0.3f, 0.19f, 0.1f));
+        int filled = Mathf.RoundToInt(stripW * bar);
+        if (filled > 0)
+            Fill(stripX, barY, filled, barH, colour);
+
+        // Calamansi: beside its bin. Soy sauce: under the bottle, at the right edge.
+        var tagBack = new Color(0.25f, 0.15f, 0.08f, 0.85f);
+        var tagText = new Color(0.98f, 0.95f, 0.85f);
+        DrawTag($"Calamansi: {s.CalamansiHalves}/{s.CalamansiCapacity}",
+                CalamansiBinRect.End.X + 4, 237, tagBack, tagText, alignRight: false);
+        DrawTag($"Soy sauce: {s.SoyServings}/{s.SoyCapacity}",
+                476, 237, tagBack, tagText, alignRight: true);
+    }
+
+    /// <summary>A small text tag on a dark backing, sized to its text.</summary>
+    private void DrawTag(string text, int x, int y, Color background, Color textColour, bool alignRight)
+    {
+        int w = Mathf.CeilToInt(_font.GetStringSize(text, HorizontalAlignment.Left, -1, 8).X) + 6;
+        int left = alignRight ? x - w : x;
+        Fill(left, y, w, 11, background);
+        DrawText(text, left + 3, y + 9, textColour);
     }
 
     // ---------------------------------------------------------- order cards
@@ -453,18 +726,31 @@ public partial class StallView : Node2D
     // -------------------------------------------------------------- helpers
 
     /// <summary>Draws one siomai with the bottom centre of its visible part on <paramref name="foot"/>.</summary>
-    private void DrawSiomai(Vector2I foot)
+    private void DrawSiomai(Vector2I foot) => DrawSiomai(foot, Colors.White);
+
+    private void DrawSiomai(Vector2I foot, Color tint)
     {
         DrawTexture(_siomai, new Vector2(foot.X - _siomaiVisible.Position.X - _siomaiVisible.Size.X / 2,
-                                         foot.Y - _siomaiVisible.End.Y));
+                                         foot.Y - _siomaiVisible.End.Y), tint);
     }
 
     /// <summary>Draws <paramref name="count"/> siomai in a row centred on <paramref name="cx"/>.</summary>
-    private void DrawSiomaiRow(int cx, int footY, int count, int spacing)
+    private void DrawSiomaiRow(int cx, int footY, int count, int spacing) =>
+        DrawSiomaiRow(cx, footY, count, spacing, Colors.White);
+
+    private void DrawSiomaiRow(int cx, int footY, int count, int spacing, Color tint)
     {
         int startX = cx - spacing * (count - 1) / 2;
         for (int i = 0; i < count; i++)
-            DrawSiomai(new Vector2I(startX + i * spacing, footY));
+            DrawSiomai(new Vector2I(startX + i * spacing, footY), tint);
+    }
+
+    /// <summary>A row of siomai taken from <paramref name="pieces"/>, each tinted by its cooking state.</summary>
+    private void DrawSiomaiRow(int cx, int footY, IReadOnlyList<CookingState> pieces, int first, int count, int spacing)
+    {
+        int startX = cx - spacing * (count - 1) / 2;
+        for (int i = 0; i < count; i++)
+            DrawSiomai(new Vector2I(startX + i * spacing, footY), SiomaiTint(pieces[first + i]));
     }
 
     private static Vector2 TopLeftFromCentre(Texture2D texture, Vector2I centre) =>
