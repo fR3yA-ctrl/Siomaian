@@ -40,10 +40,13 @@ public partial class StallView : Node2D
     /// <summary>Open siomai tray. Clicking it starts preparing an order.</summary>
     public static readonly Rect2I TrayRect = new(176, 166, 120, 60);
 
-    private static readonly Rect2I SteamerRect = new(12, 148, 96, 78);
+    public static readonly Rect2I SteamerRect =
+    new(12, 148, 96, 78);
     private static readonly Rect2I ChiliJarRect = new(382, 160, 48, 66);
-    private static readonly Rect2I SoyBottleRect = new(440, 140, 30, 86);
-    private static readonly Rect2I CalamansiBinRect = new(116, 235, 58, 32);
+    public static readonly Rect2I SoyBottleRect =
+    new(440, 140, 30, 86);
+    public static readonly Rect2I CalamansiBinRect =
+    new(116, 235, 58, 32);
     private static readonly Rect2I PusoBinRect = new(302, 235, 58, 32);
     private static readonly Vector2I BoatStackCentre = new(339, 200);
     private const int BoatCentreY = 140;    // the boats sit along the customer-facing edge
