@@ -9,6 +9,7 @@ public class Inventory
     private readonly Dictionary<string, int> _stock
         = new();
 
+
     public int GetQuantity(string item)
     {
         return _stock.TryGetValue(item, out int quantity)
@@ -22,7 +23,8 @@ public class Inventory
             throw new ArgumentOutOfRangeException(
                 nameof(amount));
 
-        _stock[item] = GetQuantity(item) + amount;
+        _stock[item] = checked(
+            GetQuantity(item) + amount);
     }
 
     public bool TryConsume(string item, int amount)
@@ -37,4 +39,9 @@ public class Inventory
 
         return true;
     }
+
+
+
+
+
 }

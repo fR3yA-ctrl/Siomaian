@@ -7,6 +7,7 @@ public class Wallet
 {
     public decimal Balance { get; private set; }
 
+
     public Wallet(decimal startingMoney = 500m)
     {
         if (startingMoney < 0)

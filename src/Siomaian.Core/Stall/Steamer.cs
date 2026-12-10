@@ -24,6 +24,7 @@ public class Steamer
 
     public bool IsRunning => PieceCount > 0;
 
+
     public CookingState State
     {
         get

@@ -18,6 +18,7 @@ public class Stall
     public Calamansi Calamansi { get; }
 
     public SoySauce SoySauce { get; }
+    
 
     private readonly List<Condiment> _condiments;
 
@@ -32,6 +33,8 @@ public class Stall
 
     public IReadOnlyList<PrepTask> PrepTasks =>
         _prepTasks.AsReadOnly();
+
+
 
     public SliceCalamansiTask SliceTask { get; }
 
@@ -49,6 +52,11 @@ public class Stall
     /// <summary>Plates can only be put together while the stall is open.</summary>
     public bool CanAssemblePlates =>
         _phase == DayPhase.Open;
+        
+    public bool CanPurchaseSupplies =>
+        _phase == DayPhase.Prep;
+
+    public SupplyShop SupplyShop { get; }
 
     internal void SetPhase(DayPhase phase)
     {
@@ -91,9 +99,24 @@ public class Stall
             RefillTask,
             SteamTask
         };
+        
+        SupplyShop = new SupplyShop(this);
+
     }
 
-    
+    public static Stall CreateNewGame()
+    {
+        Inventory inventory = new Inventory();
+
+        // Free starting supplies from Mom or Tita.
+        inventory.AddStock("RawSiomai", 20);
+        inventory.AddStock("Calamansi", 10);
+        inventory.AddStock("SoySauce", 20);
+
+        Wallet wallet = new Wallet(500m);
+
+        return new Stall(inventory, wallet);
+    }
 
     public bool IsPrepComplete()
     {
@@ -367,5 +390,7 @@ public class Stall
 
         return true;
     }
+
+    
 
 }
