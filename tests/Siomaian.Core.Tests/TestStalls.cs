@@ -79,6 +79,26 @@ internal static class TestStalls
         Assert.Equal(CookingState.Raw, stall.Steamer.State);
     }
 
+    /// <summary>Builds a plate while the stall is open; every addition must succeed.</summary>
+    public static Plate BuildPlate(
+        Stall stall, int siomai, int calamansi, bool soySauce, bool chili)
+    {
+        Plate plate = new Plate();
+        for (int i = 0; i < siomai; i++)
+            Assert.True(stall.AddSiomaiToPlate(plate));
+        for (int i = 0; i < calamansi; i++)
+            Assert.True(stall.AddCalamansiToPlate(plate));
+        if (soySauce)
+            Assert.True(stall.AddSoySauceToPlate(plate));
+        if (chili)
+            Assert.True(stall.AddChiliSauceToPlate(plate));
+        return plate;
+    }
+
+    /// <summary>The plate for <see cref="TestCustomer.SimpleOrder"/>.</summary>
+    public static Plate BuildSimplePlate(Stall stall) =>
+        BuildPlate(stall, siomai: 2, calamansi: 1, soySauce: true, chili: false);
+
     /// <summary>Lets the timer run out with nobody waiting, closing the day.</summary>
     public static void RunOutTheClock(DayManager day)
     {

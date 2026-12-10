@@ -311,6 +311,37 @@ public class DayManagerTests
     }
 
     [Fact]
+    public void Day2_StartsWithFullReputation_WhateverHappenedInTheTutorial()
+    {
+        Stall stall = TestStalls.Create();
+        DayManager day = TestStalls.OpenDay(stall);
+        day.ChangeReputation(-500);   // tutorial floor: 1
+        TestStalls.RunOutTheClock(day);
+
+        day.NextDay();
+
+        Assert.Equal(100, day.Reputation);
+    }
+
+    [Fact]
+    public void AfterDay2_ReputationCarriesOver()
+    {
+        Stall stall = TestStalls.Create();
+        DayManager day = TestStalls.OpenDay(stall);
+        TestStalls.RunOutTheClock(day);
+        day.NextDay();
+        TestStalls.FinishPrep(stall);
+        day.OpenStall();
+        day.ChangeReputation(-20);
+        TestStalls.RunOutTheClock(day);
+
+        day.NextDay();
+
+        Assert.Equal(3, day.CurrentDay);
+        Assert.Equal(80, day.Reputation);
+    }
+
+    [Fact]
     public void AfterTheTutorial_ReputationZero_LosesTheGame()
     {
         Stall stall = TestStalls.Create();
