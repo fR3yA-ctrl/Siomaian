@@ -161,8 +161,7 @@ public partial class MainView : Node2D
                 _coreStatus =
                     "The stall is now open!";
 
-                _controlsHint.Text =
-                    "Service phase";
+                _controlsHint.Text = "Click customers to order";
 
                 break;
 
@@ -216,8 +215,7 @@ public partial class MainView : Node2D
             _game.DayManager.PhaseChanged +=
                 OnCorePhaseChanged;
 
-            _controlsHint.Text =
-                "Click stations to prepare";
+            _controlsHint.Text = "Click customers to order";
 
             CreateOpenStallButton();
 
@@ -365,6 +363,7 @@ public partial class MainView : Node2D
     }
 
     
+    
     private void HandleCoreInput(InputEvent @event)
     {
         if (_game == null)
@@ -385,6 +384,20 @@ public partial class MainView : Node2D
             return;
         }
 
+        // Customer interactions during service.
+        if (_game.DayManager.CanServeCustomers)
+        {
+            int slotIndex = FindCustomerAt(
+                GetGlobalMousePosition());
+
+            if (slotIndex >= 0)
+            {
+                HandleCoreCustomerClick(slotIndex);
+                return;
+            }
+        }
+
+        // Prevent station interactions outside Prep and Open.
         if (!stall.CanPrepare)
             return;
 
@@ -453,6 +466,8 @@ public partial class MainView : Node2D
     }
 
 
+    
+        
     private void OnOpenStallPressed()
     {
         if (_game == null)
@@ -460,15 +475,7 @@ public partial class MainView : Node2D
 
         StopSoyRefill();
 
-        if (_game.DayManager.OpenStall())
-        {
-            _coreStatus = "The stall is now open!";
-
-            _openStallButton.Hide();
-
-            _controlsHint.Text = "Service phase";
-        }
-        else
+        if (!_game.DayManager.OpenStall())
         {
             _coreStatus =
                 "Finish preparing your supplies first.";
@@ -476,6 +483,8 @@ public partial class MainView : Node2D
 
         UpdateCoreHud();
     }
+
+
 
 
 
@@ -610,6 +619,14 @@ public partial class MainView : Node2D
 
             _prepLabel.Text =
                 $"Time: {seconds / 60:00}:{seconds % 60:00}";
+
+            // Time is up, but customers who ordered still wait.
+            if (day.CurrentPhase == DayPhase.Open)
+            {
+                _controlsHint.Text = day.TimeRemaining > 0
+                    ? "Click customers to order"
+                    : "Finish remaining orders";
+            }
         }
 
         // Open Stall button state.
@@ -645,20 +662,36 @@ public partial class MainView : Node2D
     }
 
 
+    
+    
     private void UpdateCoreHoverCursor()
     {
         if (_game == null)
             return;
 
-        Vector2 point = _stall.GetLocalMousePosition();
+        Vector2 point =
+            _stall.GetLocalMousePosition();
 
-        bool hovering =
+        bool hoveringStation =
             _game.Stall.CanPrepare &&
             (
-                ((Rect2)StallView.SteamerRect).HasPoint(point) ||
-                ((Rect2)StallView.CalamansiBinRect).HasPoint(point) ||
-                ((Rect2)StallView.SoyBottleRect).HasPoint(point)
+                ((Rect2)StallView.SteamerRect)
+                    .HasPoint(point) ||
+
+                ((Rect2)StallView.CalamansiBinRect)
+                    .HasPoint(point) ||
+
+                ((Rect2)StallView.SoyBottleRect)
+                    .HasPoint(point)
             );
+
+        bool hoveringCustomer =
+            _game.DayManager.CanServeCustomers &&
+            FindCustomerAt(
+                GetGlobalMousePosition()) >= 0;
+
+        bool hovering =
+            hoveringStation || hoveringCustomer;
 
         if (hovering == _isHovering)
             return;
@@ -670,6 +703,8 @@ public partial class MainView : Node2D
                 ? Input.CursorShape.PointingHand
                 : Input.CursorShape.Arrow);
     }
+
+
 
 
 
@@ -723,6 +758,78 @@ public partial class MainView : Node2D
     }
 
 
+    private static string DescribeCoreOrder(Order order)
+    {
+        string description =
+            $"{order.SiomaiCount} siomai";
+
+        if (order.CalamansiCount > 0)
+        {
+            description +=
+                $" + {order.CalamansiCount} calamansi";
+        }
+
+        if (order.RequiresSoySauce)
+            description += " + soy";
+
+        if (order.RequiresChiliSauce)
+            description += " + chili";
+
+        return description;
+    }
+
+
+
+    
+    private void HandleCoreCustomerClick(int slotIndex)
+    {
+        if (_game == null)
+            return;
+
+        ServiceSlot slot = _slots[slotIndex];
+
+        Customer? customer = slot.CoreCustomer;
+
+        if (!slot.IsRegistered || customer == null)
+            return;
+
+        if (customer.IsWaitingToOrder)
+        {
+            if (!_game.CustomerQueue.TakeOrder(customer))
+            {
+                _coreStatus =
+                    "Cannot take this order anymore.";
+
+                return;
+            }
+
+            slot.State = SlotState.WaitingForFood;
+
+            _selectedSlotIndex = slotIndex;
+
+            _coreStatus =
+                $"{customer.Name}: {customer.GetDialogue()}";
+
+            GD.Print(
+                $"[Core] Slot {slotIndex + 1}: " +
+                $"{DescribeCoreOrder(customer.CurrentOrder!)}");
+
+            return;
+        }
+
+        if (customer.IsWaiting)
+        {
+            _selectedSlotIndex = slotIndex;
+
+            _coreStatus =
+                $"Slot {slotIndex + 1}: " +
+                $"{DescribeCoreOrder(customer.CurrentOrder!)}";
+        }
+    }
+
+
+
+
     private Customer CreateRandomCoreCustomer()
     {
         return _rng.RandiRange(0, 2) switch
@@ -736,34 +843,60 @@ public partial class MainView : Node2D
     }
 
 
-    private void SpawnCoreCustomer(ServiceSlot slot)
+    
+    
+    private bool SpawnCoreCustomer(ServiceSlot slot)
     {
         if (_game == null)
-            return;
+            return false;
 
         if (!_game.DayManager.CanAcceptCustomers)
-            return;
+            return false;
 
         if (slot.State != SlotState.Empty)
-            return;
+            return false;
 
-        // Create the actual gameplay customer.
-        Customer coreCustomer = CreateRandomCoreCustomer();
+        Vector2 startPosition = new Vector2(
+            ArrivalX + slot.Index * 38f,
+            BackY);
 
-        // Create their visual representation.
+        Vector2 firstWaypoint = new Vector2(
+            slot.Position.X,
+            BackY);
+
+        float speed = _rng.RandfRange(35f, 50f);
+
+        float walkingDistance =
+            startPosition.DistanceTo(firstWaypoint) +
+            firstWaypoint.DistanceTo(slot.Position);
+
+        // Conservative estimate, using base speed.
+        float estimatedWalkTime =
+            walkingDistance / speed;
+
+        // Give the customer at least a little time
+        // to place an order after arriving.
+        const float minimumOrderBuffer = 3f;
+
+        if (_game.DayManager.TimeRemaining <
+            estimatedWalkTime + minimumOrderBuffer)
+        {
+            return false;
+        }
+
+        Customer coreCustomer =
+            CreateRandomCoreCustomer();
+
         var customerView = new CustomerView
         {
-            Position = new Vector2(
-                ArrivalX + slot.Index * 38f,
-                BackY)
+            Position = startPosition
         };
 
         customerView.Setup(
             CustomerTexture,
-            speed: _rng.RandfRange(35f, 50f),
+            speed: speed,
             maxPatience: coreCustomer.GetPatience());
 
-        // Reserve the service slot.
         slot.Customer = customerView;
         slot.CoreCustomer = coreCustomer;
         slot.IsRegistered = false;
@@ -772,17 +905,21 @@ public partial class MainView : Node2D
 
         _people.AddChild(customerView);
 
-        // Preserve the original walking path.
         customerView.WalkTo(
-            new Vector2(slot.Position.X, BackY),
+            firstWaypoint,
             slot.Position);
 
         GD.Print(
             $"[Core] {coreCustomer.Name} approaching " +
             $"Slot {slot.Index + 1}");
+
+        return true;
     }
 
 
+
+
+    
     private void UpdateCoreSpawning(float delta)
     {
         if (_game == null)
@@ -801,19 +938,31 @@ public partial class MainView : Node2D
         if (_coreSpawnTimer > 0f)
             return;
 
+        bool foundEmptySlot = false;
+
         foreach (ServiceSlot slot in _slots)
         {
             if (slot.State != SlotState.Empty)
                 continue;
 
-            SpawnCoreCustomer(slot);
+            foundEmptySlot = true;
 
-            _coreSpawnTimer = CoreSpawnInterval;
+            if (SpawnCoreCustomer(slot))
+            {
+                _coreSpawnTimer =
+                    CoreSpawnInterval;
 
-            // Only spawn one customer at a time.
-            return;
+                return;
+            }
         }
+
+        // Avoid repeatedly rerolling walking speeds
+        // every frame when closing time is near.
+        if (foundEmptySlot)
+            _coreSpawnTimer = 1f;
     }
+
+
 
 
 
@@ -884,6 +1033,8 @@ public partial class MainView : Node2D
     }
 
 
+    
+    
     private void SendCoreCustomerAway(
         ServiceSlot slot,
         bool happy = false,
@@ -893,33 +1044,57 @@ public partial class MainView : Node2D
 
         if (customerView != null)
         {
+            bool wasArriving =
+                slot.State == SlotState.Arriving &&
+                !slot.IsRegistered;
+
             slot.State = SlotState.Leaving;
 
-            Vector2[] path =
+            if (wasArriving)
             {
-                new Vector2(
-                    customerView.Position.X - 30f,
-                    DepartureY),
+                // Return through the arrival lane.
+                customerView.LeaveNeutral(
+                    new Vector2(
+                        customerView.Position.X,
+                        BackY),
 
-                new Vector2(
-                    DepartureExitX,
-                    DepartureY)
-            };
-
-            if (neutral)
-            {
-                customerView.LeaveNeutral(path);
+                    new Vector2(
+                        ArrivalX + 40f,
+                        BackY));
             }
             else
             {
-                customerView.Leave(happy, path);
+                // Registered customers use the
+                // normal departure lane.
+                Vector2[] path =
+                {
+                    new Vector2(
+                        customerView.Position.X - 30f,
+                        DepartureY),
+
+                    new Vector2(
+                        DepartureExitX,
+                        DepartureY)
+                };
+
+                if (neutral)
+                    customerView.LeaveNeutral(path);
+                else
+                    customerView.Leave(happy, path);
             }
         }
 
-        // Release any selection associated with this slot.
+        // Stop describing a customer who has gone.
+        if (_game != null &&
+            _selectedSlotIndex == slot.Index &&
+            slot.CoreCustomer != null &&
+            _game.DayManager.CanServeCustomers)
+        {
+            _coreStatus = $"{slot.CoreCustomer.Name} left.";
+        }
+
         ClearSelectionFor(slot.Index);
 
-        // Release the slot immediately.
         slot.Customer = null;
         slot.CoreCustomer = null;
         slot.IsRegistered = false;
@@ -1036,6 +1211,7 @@ public partial class MainView : Node2D
     }
 
 
+        
     private void UpdateCoreStall()
     {
         foreach (ServiceSlot slot in _slots)
@@ -1043,20 +1219,46 @@ public partial class MainView : Node2D
             StallView.CardStatus status =
                 StallView.CardStatus.None;
 
-            if (slot.IsRegistered &&
-                slot.CoreCustomer != null &&
-                slot.CoreCustomer.IsWaitingToOrder)
+            Customer? customer = slot.CoreCustomer;
+
+            Order? order = null;
+
+            if (slot.IsRegistered && customer != null)
             {
-                status =
-                    StallView.CardStatus.WantsToOrder;
+                if (customer.IsWaitingToOrder)
+                {
+                    status =
+                        StallView.CardStatus.WantsToOrder;
+
+                    slot.Customer?.ShowMeter(
+                        customer.OrderWaitPercentage);
+                }
+                else if (customer.IsWaiting)
+                {
+                    status =
+                        StallView.CardStatus.Waiting;
+
+                    order = customer.CurrentOrder;
+
+                    slot.Customer?.ShowMeter(
+                        customer.PatiencePercentage);
+                }
+                else
+                {
+                    slot.Customer?.HideMeter();
+                }
+            }
+            else
+            {
+                slot.Customer?.HideMeter();
             }
 
             var card = new StallView.OrderCard(
                 status,
-                0,
-                false,
-                false,
-                false);
+                order?.SiomaiCount ?? 0,
+                order?.RequiresSoySauce ?? false,
+                (order?.CalamansiCount ?? 0) > 0,
+                order?.RequiresChiliSauce ?? false);
 
             _stall.SetSlot(
                 slot.Index,
@@ -1065,7 +1267,6 @@ public partial class MainView : Node2D
                 boatSiomai: 0);
         }
     }
-
 
     private void HandleCustomerClick(int slotIndex)
     {
