@@ -31,7 +31,7 @@ public class IngredientReturnTests
         Stall stall = TestStalls.Create();
         TestStalls.OpenDay(stall);
         Plate plate = TestStalls.BuildPlate(stall, 1, 0, false, false);
-        stall.Update(10f);
+        stall.Update(35f);   // 45 s in the steamer
         Assert.Equal(CookingState.Overcooked, stall.Steamer.State);
 
         stall.ReturnSiomaiFromPlate(plate);
@@ -46,7 +46,7 @@ public class IngredientReturnTests
     {
         Stall stall = TestStalls.Create();
         TestStalls.OpenDay(stall);
-        stall.Update(10f);   // overcooked
+        stall.Update(35f);   // 45 s in the steamer: overcooked
         Plate plate = TestStalls.BuildPlate(stall, 1, 0, false, false);
 
         stall.ReturnSiomaiFromPlate(plate);
@@ -185,7 +185,7 @@ public class IngredientReturnTests
         Stall stall = TestStalls.Create();
         TestStalls.OpenDay(stall);
         Plate cooked = TestStalls.BuildPlate(stall, 1, 0, false, false);
-        stall.Update(10f);   // the rest of the steamer overcooks
+        stall.Update(35f);   // the rest of the steamer overcooks (45 s)
         Plate overcooked = TestStalls.BuildPlate(stall, 1, 0, false, false);
         stall.ReturnSiomaiFromPlate(cooked);
         stall.ReturnSiomaiFromPlate(overcooked);
@@ -201,7 +201,7 @@ public class IngredientReturnTests
     {
         Stall stall = TestStalls.Create();
         TestStalls.OpenDay(stall);
-        stall.Update(10f);   // overcooked
+        stall.Update(35f);   // 45 s in the steamer: overcooked
         stall.ReturnSiomaiFromPlate(TestStalls.BuildPlate(stall, 1, 0, false, false));
 
         Assert.True(stall.DiscardReturnedSiomai(0));

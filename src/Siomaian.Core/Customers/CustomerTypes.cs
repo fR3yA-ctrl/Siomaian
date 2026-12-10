@@ -12,7 +12,7 @@ public class StudentCustomer : Customer
 
     public override float GetPatience()
     {
-        return 45f;
+        return 75f;
     }
 
     public override Order PlaceOrder()
@@ -42,7 +42,7 @@ public class ManongCustomer : Customer
 
     public override float GetPatience()
     {
-        return 60f;
+        return 90f;
     }
 
     public override Order PlaceOrder()
@@ -72,7 +72,7 @@ public class RushedWorker : Customer
 
     public override float GetPatience()
     {
-        return 25f;
+        return 45f;
     }
 
     public override Order PlaceOrder()

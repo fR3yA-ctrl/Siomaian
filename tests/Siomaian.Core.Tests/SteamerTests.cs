@@ -5,13 +5,13 @@ namespace Siomaian.Core.Tests;
 public class SteamerTests
 {
     [Fact]
-    public void DefaultSteamer_Holds4_CooksAt10_OvercooksAt20()
+    public void DefaultSteamer_Holds8_CooksAt8_OvercooksAt45()
     {
         Steamer steamer = new Steamer();
 
-        Assert.Equal(4, steamer.Capacity);
-        Assert.Equal(10f, steamer.CookingTime);
-        Assert.Equal(20f, steamer.OvercookTime);
+        Assert.Equal(8, steamer.Capacity);
+        Assert.Equal(8f, steamer.CookingTime);
+        Assert.Equal(45f, steamer.OvercookTime);
     }
 
     [Theory]
@@ -57,9 +57,21 @@ public class SteamerTests
         Assert.Equal(2, steamer.PieceCount);
     }
 
+    [Fact]
+    public void Start_AFullBatchOf8_Fits_AndCooksTogether()
+    {
+        Steamer steamer = new Steamer();
+
+        steamer.Start(Steamer.DefaultCapacity);
+        steamer.Update(8f);
+
+        Assert.Equal(8, steamer.PieceCount);
+        Assert.Equal(CookingState.Cooked, steamer.State);
+    }
+
     [Theory]
     [InlineData(0)]
-    [InlineData(5)]
+    [InlineData(9)]
     public void Start_WithZeroOrOverCapacity_Throws(int amount)
     {
         Steamer steamer = new Steamer();
@@ -69,11 +81,11 @@ public class SteamerTests
 
     [Theory]
     [InlineData(0f, CookingState.Raw)]
-    [InlineData(9.9f, CookingState.Raw)]
-    [InlineData(10f, CookingState.Cooked)]
-    [InlineData(19.9f, CookingState.Cooked)]
-    [InlineData(20f, CookingState.Overcooked)]
-    [InlineData(60f, CookingState.Overcooked)]
+    [InlineData(7.9f, CookingState.Raw)]
+    [InlineData(8f, CookingState.Cooked)]
+    [InlineData(44.9f, CookingState.Cooked)]
+    [InlineData(45f, CookingState.Overcooked)]
+    [InlineData(90f, CookingState.Overcooked)]
     public void State_FollowsTheCookingThresholds(float seconds, CookingState expected)
     {
         Steamer steamer = new Steamer();
@@ -136,7 +148,7 @@ public class SteamerTests
     {
         Steamer steamer = new Steamer();
         steamer.Start(4);
-        steamer.Update(20f);
+        steamer.Update(45f);
 
         Assert.True(steamer.TryDiscardOvercooked());
         Assert.Equal(0, steamer.PieceCount);

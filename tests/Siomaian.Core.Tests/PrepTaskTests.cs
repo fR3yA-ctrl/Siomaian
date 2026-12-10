@@ -145,13 +145,13 @@ public class PrepTaskTests
     // ---------- Steam siomai ----------
 
     [Fact]
-    public void SteamFor10Seconds_SiomaiIsCooked()
+    public void SteamFor8Seconds_SiomaiIsCooked()
     {
         Stall stall = TestStalls.Create();
         stall.Inventory.AddStock("RawSiomai", 4);
         stall.PerformPrepTask(stall.SteamTask);
 
-        stall.Update(9f);
+        stall.Update(7f);
         Assert.Equal(CookingState.Raw, stall.Steamer.State);
 
         stall.Update(1f);
@@ -159,13 +159,16 @@ public class PrepTaskTests
     }
 
     [Fact]
-    public void SteamFor20Seconds_SiomaiIsOvercooked()
+    public void SteamFor45Seconds_SiomaiIsOvercooked()
     {
         Stall stall = TestStalls.Create();
         stall.Inventory.AddStock("RawSiomai", 4);
         stall.PerformPrepTask(stall.SteamTask);
 
-        stall.Update(20f);
+        stall.Update(44f);
+        Assert.Equal(CookingState.Cooked, stall.Steamer.State);   // still safe
+
+        stall.Update(1f);
 
         Assert.Equal(CookingState.Overcooked, stall.Steamer.State);
     }
@@ -178,8 +181,8 @@ public class PrepTaskTests
 
         stall.PerformPrepTask(stall.SteamTask);
 
-        Assert.Equal(4, stall.Steamer.PieceCount);
-        Assert.Equal(6, stall.Inventory.GetQuantity("RawSiomai"));
+        Assert.Equal(8, stall.Steamer.PieceCount);
+        Assert.Equal(2, stall.Inventory.GetQuantity("RawSiomai"));
     }
 
     [Fact]
@@ -259,8 +262,8 @@ public class PrepTaskTests
     public void SteamSiomai_StartingAgainWhileSteaming_DoesNotUseMoreStock()
     {
         Stall stall = TestStalls.Create();
-        stall.Inventory.AddStock("RawSiomai", 8);
-        stall.PerformPrepTask(stall.SteamTask);
+        stall.Inventory.AddStock("RawSiomai", 12);
+        stall.PerformPrepTask(stall.SteamTask);   // loads 8
 
         stall.PerformPrepTask(stall.SteamTask);
 
@@ -279,7 +282,7 @@ public class PrepTaskTests
         stall.Update(10f);
         Assert.True(stall.SteamTask.IsComplete());    // cooked
 
-        stall.Update(10f);
+        stall.Update(35f);                            // 45 s in the steamer
         Assert.False(stall.SteamTask.IsComplete());   // overcooked
     }
 
@@ -330,9 +333,9 @@ public class PrepTaskTests
     public void OvercookedDuringPrep_DiscardingThenSteamingAgainLetsPrepFinish()
     {
         Stall stall = TestStalls.Create();
-        stall.Inventory.AddStock("RawSiomai", 8);
+        stall.Inventory.AddStock("RawSiomai", 16);
         stall.PerformPrepTask(stall.SteamTask);
-        stall.Update(20f);   // left too long: overcooked
+        stall.Update(45f);   // left too long: overcooked
 
         Assert.True(stall.DiscardOvercookedSiomai());
         stall.PerformPrepTask(stall.SteamTask);
@@ -348,14 +351,14 @@ public class PrepTaskTests
         // Discarding is a manual step: steaming again on top of an
         // overcooked batch does nothing and uses no stock.
         Stall stall = TestStalls.Create();
-        stall.Inventory.AddStock("RawSiomai", 8);
+        stall.Inventory.AddStock("RawSiomai", 16);
         stall.PerformPrepTask(stall.SteamTask);
-        stall.Update(20f);
+        stall.Update(45f);
 
         stall.PerformPrepTask(stall.SteamTask);
 
         Assert.Equal(CookingState.Overcooked, stall.Steamer.State);
-        Assert.Equal(4, stall.Inventory.GetQuantity("RawSiomai"));
+        Assert.Equal(8, stall.Inventory.GetQuantity("RawSiomai"));
         Assert.False(stall.SteamTask.IsComplete());
     }
 
@@ -365,7 +368,7 @@ public class PrepTaskTests
         Stall stall = TestStalls.Create();
         stall.Inventory.AddStock("RawSiomai", 4);
         stall.PerformPrepTask(stall.SteamTask);
-        stall.Update(20f);
+        stall.Update(45f);
 
         stall.DiscardOvercookedSiomai();
 

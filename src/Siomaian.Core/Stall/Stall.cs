@@ -71,9 +71,9 @@ public class Stall
         Wallet = wallet;
 
         Steamer = new Steamer(
-            capacity: 4,
-            cookingTime: 10f,
-            overcookTime: 20f);
+            capacity: Steamer.DefaultCapacity,
+            cookingTime: Steamer.DefaultCookingTime,
+            overcookTime: Steamer.DefaultOvercookTime);
 
         Calamansi = new Calamansi(8);
         SoySauce = new SoySauce(10);
@@ -109,7 +109,7 @@ public class Stall
         Inventory inventory = new Inventory();
 
         // Free starting supplies from Mom or Tita.
-        inventory.AddStock("RawSiomai", 20);
+        inventory.AddStock("RawSiomai", 40);
         inventory.AddStock("Calamansi", 10);
         inventory.AddStock("SoySauce", 20);
 

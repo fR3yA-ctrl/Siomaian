@@ -9,7 +9,9 @@ public class StallTests
     {
         Stall stall = TestStalls.Create();
 
-        Assert.Equal(4, stall.Steamer.Capacity);
+        Assert.Equal(8, stall.Steamer.Capacity);
+        Assert.Equal(8f, stall.Steamer.CookingTime);
+        Assert.Equal(45f, stall.Steamer.OvercookTime);
         Assert.Equal(8, stall.Calamansi.Capacity);
         Assert.Equal(10, stall.SoySauce.Capacity);
         Assert.Collection(stall.Condiments,
@@ -147,7 +149,7 @@ public class StallTests
         Stall stall = TestStalls.Create();
         stall.Inventory.AddStock("RawSiomai", 4);
         stall.PerformPrepTask(stall.SteamTask);
-        stall.Update(20f);
+        stall.Update(45f);
 
         Assert.True(stall.DiscardOvercookedSiomai());
         Assert.False(stall.Steamer.IsRunning);
@@ -158,7 +160,7 @@ public class StallTests
     {
         Stall stall = TestStalls.Create();
         DayManager day = TestStalls.OpenDay(stall);
-        day.Update(10f, pendingCustomers: 0);   // 20 s in the steamer
+        day.Update(35f, pendingCustomers: 0);   // 45 s in the steamer
 
         Assert.True(stall.DiscardOvercookedSiomai());
     }

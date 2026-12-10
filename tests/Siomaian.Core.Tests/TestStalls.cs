@@ -40,7 +40,7 @@ internal static class TestStalls
         stall.PerformPrepTask(stall.RefillTask);
         stall.Update(5f);
 
-        // Cooked after 10 seconds.
+        // Cooked after 8 seconds; 10 leaves 35 s before it overcooks at 45.
         stall.PerformPrepTask(stall.SteamTask);
         stall.Update(10f);
     }

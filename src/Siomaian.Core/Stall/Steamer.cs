@@ -12,6 +12,12 @@ public enum CookingState
 
 public class Steamer
 {
+    // The stall's steamer: 8 pieces, cooked after 8 seconds, overcooked
+    // 45 seconds after the batch went in (a 37-second window to serve).
+    public const int DefaultCapacity = 8;
+    public const float DefaultCookingTime = 8f;
+    public const float DefaultOvercookTime = 45f;
+
     public int Capacity { get; }
 
     public int PieceCount { get; private set; }
@@ -40,9 +46,9 @@ public class Steamer
     }
 
     public Steamer(
-        int capacity = 4,
-        float cookingTime = 10f,
-        float overcookTime = 20f)
+        int capacity = DefaultCapacity,
+        float cookingTime = DefaultCookingTime,
+        float overcookTime = DefaultOvercookTime)
     {
         if (capacity <= 0 ||
             cookingTime <= 0 ||

@@ -92,19 +92,19 @@ public class CustomerQueueTests
     }
 
     [Fact]
-    public void CustomerWhoHasNotOrdered_WaitsUpTo20Seconds()
+    public void CustomerWhoHasNotOrdered_WaitsUpTo40Seconds()
     {
         var (_, _, queue) = OpenStallWithQueue();
         TestCustomer customer = new TestCustomer();
         queue.TryAddCustomer(customer);
 
-        queue.Update(19.9f);
+        queue.Update(39.9f);
         Assert.Equal(CustomerState.Arrived, customer.State);
         Assert.True(queue.TakeOrder(customer));   // still in time
     }
 
     [Fact]
-    public void CustomerWhoHasNotOrdered_LeavesAfter20Seconds_FreeingTheirPlace()
+    public void CustomerWhoHasNotOrdered_LeavesAfter40Seconds_FreeingTheirPlace()
     {
         var (stall, _, queue) = OpenStallWithQueue();
         TestCustomer customer = new TestCustomer();
@@ -137,13 +137,13 @@ public class CustomerQueueTests
     [Fact]
     public void TheTwoTimers_RunIndependently()
     {
-        // A never orders (20 s order wait). B orders straight away (30 s patience).
+        // A never orders (40 s order wait). B orders straight away (50 s patience).
         var (_, day, queue) = OpenStallWithQueue();
         TestCustomer a = new TestCustomer();
         queue.TryAddCustomer(a);
-        TestCustomer b = AddOrderingCustomer(queue, patience: 30f);
+        TestCustomer b = AddOrderingCustomer(queue, patience: 50f);
 
-        queue.Update(20f);
+        queue.Update(40f);
         Assert.True(a.HasLeft);
         Assert.True(b.IsWaiting);
         Assert.Equal(10f, b.RemainingPatience);
@@ -160,10 +160,10 @@ public class CustomerQueueTests
         var (_, day, queue) = OpenStallWithQueue();
         TestCustomer customer = new TestCustomer(patience: 30f);
         queue.TryAddCustomer(customer);
-        queue.Update(19f);
+        queue.Update(39f);
         queue.TakeOrder(customer);
 
-        queue.Update(15f);   // past the 20 s order wait in total
+        queue.Update(15f);   // past the 40 s order wait in total
 
         Assert.True(customer.IsWaiting);
         Assert.Equal(100, day.Reputation);
@@ -173,15 +173,15 @@ public class CustomerQueueTests
     public void OrderWaitAndClosing_AtTheSameMoment_ClosingWins_NoPenalty()
     {
         var (_, day, queue) = OpenStallWithQueue();
-        day.Update(ServiceDuration - 20f, pendingCustomers: 0);   // 20 s left
+        day.Update(ServiceDuration - 40f, pendingCustomers: 0);   // 40 s left
         TestCustomer customer = new TestCustomer();
-        queue.TryAddCustomer(customer);                          // 20 s order wait
+        queue.TryAddCustomer(customer);                          // 40 s order wait
 
-        queue.Update(20f);
+        queue.Update(40f);
 
         Assert.True(customer.HasLeft);
         Assert.Equal(100, day.Reputation);
-        day.Update(20f, pendingCustomers: queue.Count);
+        day.Update(40f, pendingCustomers: queue.Count);
         Assert.Equal(DayPhase.Close, day.CurrentPhase);
     }
 
@@ -189,11 +189,11 @@ public class CustomerQueueTests
     public void OrderWaitEndingJustBeforeClosing_InTheSameUpdate_StillCosts3()
     {
         var (_, day, queue) = OpenStallWithQueue();
-        day.Update(ServiceDuration - 30f, pendingCustomers: 0);   // 30 s left
+        day.Update(ServiceDuration - 50f, pendingCustomers: 0);   // 50 s left
         TestCustomer customer = new TestCustomer();
         queue.TryAddCustomer(customer);
-        queue.Update(15f);                                        // order wait: 5 s left
-        day.Update(15f, pendingCustomers: queue.Count);           // service: 15 s left
+        queue.Update(35f);                                        // order wait: 5 s left
+        day.Update(35f, pendingCustomers: queue.Count);           // service: 15 s left
 
         queue.Update(15f);   // the wait runs out at 5 s, closing at 15 s
 

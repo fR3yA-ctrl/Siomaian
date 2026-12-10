@@ -12,9 +12,32 @@ public class CustomerTests
     [Fact]
     public void CustomerTypes_HaveTheirPatience()
     {
-        Assert.Equal(45f, new StudentCustomer().GetPatience());
-        Assert.Equal(60f, new ManongCustomer().GetPatience());
-        Assert.Equal(25f, new RushedWorker().GetPatience());
+        Assert.Equal(75f, new StudentCustomer().GetPatience());
+        Assert.Equal(90f, new ManongCustomer().GetPatience());
+        Assert.Equal(45f, new RushedWorker().GetPatience());
+    }
+
+    [Theory]
+    [InlineData("Student", 75f)]
+    [InlineData("Manong", 90f)]
+    [InlineData("Rushed Worker", 45f)]
+    public void CustomerTypes_StayUntilTheirPatienceRunsOut_ThenLeave(string name, float patience)
+    {
+        Customer customer = name switch
+        {
+            "Student" => new StudentCustomer(),
+            "Manong" => new ManongCustomer(),
+            _ => new RushedWorker(),
+        };
+        Assert.Equal(name, customer.Name);
+        customer.TakeOrder();
+
+        // Whole seconds keep the float arithmetic exact.
+        Assert.False(customer.Update(patience - 1f));     // 1 s left: still waiting
+        Assert.True(customer.IsWaiting);
+
+        Assert.True(customer.Update(1f));                 // just left
+        Assert.True(customer.HasLeft);
     }
 
     [Fact]
@@ -136,7 +159,7 @@ public class CustomerTests
         Assert.Throws<ArgumentOutOfRangeException>(() => customer.Update(deltaTime));
     }
 
-    // ---------- Waiting to order (20 seconds) ----------
+    // ---------- Waiting to order (40 seconds) ----------
 
     [Fact]
     public void NewCustomer_HasTheFullOrderWait()
@@ -149,22 +172,23 @@ public class CustomerTests
     }
 
     [Fact]
-    public void OrderWait_JustBefore20Seconds_StillThere()
+    public void OrderWait_JustBefore40Seconds_StillThere()
     {
         TestCustomer customer = new TestCustomer();
 
-        Assert.False(customer.UpdateOrderWait(19.9f));
+        Assert.Equal(40f, Customer.OrderWaitDuration);
+        Assert.False(customer.UpdateOrderWait(39.9f));
 
         Assert.True(customer.IsWaitingToOrder);
         Assert.True(customer.TakeOrder());
     }
 
     [Fact]
-    public void OrderWait_At20Seconds_LeavesOnce_AndCanNoLongerOrder()
+    public void OrderWait_At40Seconds_LeavesOnce_AndCanNoLongerOrder()
     {
         TestCustomer customer = new TestCustomer();
 
-        Assert.True(customer.UpdateOrderWait(20f));    // just left
+        Assert.True(customer.UpdateOrderWait(40f));    // just left
         Assert.False(customer.UpdateOrderWait(1f));    // already gone
 
         Assert.True(customer.HasLeft);
@@ -304,7 +328,7 @@ public class CustomerTests
     {
         Stall stall = TestStalls.Create();
         TestStalls.OpenDay(stall);
-        stall.Update(10f);   // 20 s in the steamer: overcooked
+        stall.Update(35f);   // 45 s in the steamer: overcooked
         TestCustomer customer = new TestCustomer();
         customer.TakeOrder();
 
@@ -332,7 +356,7 @@ public class CustomerTests
     {
         Stall stall = TestStalls.Create();
         TestStalls.OpenDay(stall);
-        stall.Update(10f);
+        stall.Update(35f);   // 45 s in the steamer: overcooked
         TestCustomer customer = new TestCustomer();
         customer.TakeOrder();
         Plate plate = TestStalls.BuildPlate(stall, 3, 1, soySauce: true, chili: false);

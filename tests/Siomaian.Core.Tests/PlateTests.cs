@@ -106,7 +106,7 @@ public class PlateTests
     {
         Stall stall = TestStalls.Create();
         TestStalls.OpenDay(stall);
-        stall.Update(10f);   // 20 seconds in total
+        stall.Update(35f);   // 45 seconds in total: overcooked
         Plate plate = new Plate();
 
         stall.AddSiomaiToPlate(plate);

@@ -72,7 +72,7 @@ public class SupplyShopTests
         TestStalls.FinishPrepWithStockOnHand(stall);
 
         Assert.True(stall.IsPrepComplete());
-        Assert.Equal(16, stall.Inventory.GetQuantity("RawSiomai"));
+        Assert.Equal(12, stall.Inventory.GetQuantity("RawSiomai"));   // a full batch of 8 steamed
         Assert.Equal(6, stall.Inventory.GetQuantity("Calamansi"));
         Assert.Equal(10, stall.Inventory.GetQuantity("SoySauce"));
     }
@@ -345,13 +345,13 @@ public class SupplyShopTests
         stall.SupplyShop.Purchase(SupplyType.RawSiomai);   // 20
         stall.SupplyShop.Purchase(SupplyType.Calamansi);   // 10
         stall.SupplyShop.Purchase(SupplyType.SoySauce);    // 20
-        TestStalls.FinishPrepWithStockOnHand(stall);       // uses 4, 4, 10
+        TestStalls.FinishPrepWithStockOnHand(stall);       // uses 8, 4, 10
         day.OpenStall();
         TestStalls.RunOutTheClock(day);
 
         day.NextDay();
 
-        Assert.Equal(16, stall.Inventory.GetQuantity("RawSiomai"));
+        Assert.Equal(12, stall.Inventory.GetQuantity("RawSiomai"));
         Assert.Equal(6, stall.Inventory.GetQuantity("Calamansi"));
         Assert.Equal(10, stall.Inventory.GetQuantity("SoySauce"));
         Assert.Equal(360m, stall.Wallet.Balance);   // ₱140 spent once; nothing refunded or charged again
@@ -365,7 +365,7 @@ public class SupplyShopTests
         Stall stall = NewGame();
 
         Assert.Equal(500m, stall.Wallet.Balance);
-        Assert.Equal(20, stall.Inventory.GetQuantity("RawSiomai"));
+        Assert.Equal(40, stall.Inventory.GetQuantity("RawSiomai"));
         Assert.Equal(10, stall.Inventory.GetQuantity("Calamansi"));
         Assert.Equal(20, stall.Inventory.GetQuantity("SoySauce"));
     }
@@ -392,6 +392,8 @@ public class SupplyShopTests
 
         Assert.True(day.OpenStall());
         Assert.Equal(500m, stall.Wallet.Balance);
+        Assert.Equal(Steamer.DefaultCapacity, stall.Steamer.PieceCount);   // a full first batch
+        Assert.Equal(32, stall.Inventory.GetQuantity("RawSiomai"));
     }
 
     [Fact]
@@ -403,7 +405,7 @@ public class SupplyShopTests
         first.SupplyShop.Purchase(SupplyType.RawSiomai);
 
         Assert.Equal(500m, second.Wallet.Balance);
-        Assert.Equal(20, second.Inventory.GetQuantity("RawSiomai"));
+        Assert.Equal(40, second.Inventory.GetQuantity("RawSiomai"));
     }
 
     [Fact]

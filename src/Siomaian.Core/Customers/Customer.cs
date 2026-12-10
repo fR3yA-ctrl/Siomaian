@@ -37,7 +37,7 @@ public abstract class Customer
     public CustomerState State { get; private set; }
         = CustomerState.Arrived;
 
-    public const float OrderWaitDuration = 20f;
+    public const float OrderWaitDuration = 40f;
 
     public float RemainingOrderWait { get; private set; }
         = OrderWaitDuration;
