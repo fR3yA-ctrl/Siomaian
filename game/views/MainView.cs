@@ -40,6 +40,14 @@ public partial class MainView : Node2D
 
     private bool _isHoldingSoy;
 
+    // The mouse button holding the soy bottle; releasing it stops the refill.
+    private MouseButton _soyButton = MouseButton.Left;
+
+    // Ingredient picked up with the left button during service. It goes on a
+    // plate when the button is released over a boat, or over the same
+    // station (a plain click, which uses the selected order's plate).
+    private Ingredient? _dragIngredient;
+
     private Button _openStallButton = null!;
 
     private string _coreStatus =
@@ -54,9 +62,25 @@ public partial class MainView : Node2D
 
     private readonly record struct OrderTicket(OrderKind Kind, int SiomaiCount, string Description);
 
-    
+    /// <summary>What an ingredient station puts on a plate during service.</summary>
+    private enum Ingredient
+    {
+        Siomai,
+        Calamansi,
+        SoySauce,
+        ChiliSauce,
+    }
+
     private sealed class ServiceSlot
     {
+        /// <summary>
+        /// The core plate in this slot's paper boat. It belongs to the slot,
+        /// not the customer: if a customer leaves unserved, the plate keeps its
+        /// contents so they can be reused, put back or thrown away. A served
+        /// plate is replaced with a new empty one.
+        /// </summary>
+        public Plate CorePlate { get; set; } = new Plate();
+
         public ServiceSlot(int index, Vector2 position)
         {
             Index = index;
@@ -241,10 +265,10 @@ public partial class MainView : Node2D
             {
                 var stall = _game.Stall;
 
-                // Existing refill interruption checks.
+                // Stop refilling once the button holding the bottle is
+                // up, even if its release event went elsewhere.
                 if (_isHoldingSoy &&
-                    (!Input.IsMouseButtonPressed(
-                        MouseButton.Left) ||
+                    (!Input.IsMouseButtonPressed(_soyButton) ||
                     !stall.CanPrepare))
                 {
                     StopSoyRefill();
@@ -364,45 +388,126 @@ public partial class MainView : Node2D
 
     
     
+    /// <summary>
+    /// Core-mode mouse controls.
+    /// Prep: left- or right-click a station to prepare it (hold on the soy bottle).
+    /// Open:
+    ///   Left-click a customer: take their order, or select it.
+    ///   Left-click (or drag from) the steamer, tray, calamansi bin, soy bottle
+    ///   or chili jar: add one to the selected plate (or the boat dropped on).
+    ///   Left-click a boat: serve that plate to its customer.
+    ///   Right-click a station: replenish it (hold on the soy bottle).
+    ///   Right-click a boat: put the last condiment, then siomai, back.
+    ///   Shift+right-click a boat: throw the whole plate away.
+    ///   Shift+right-click the steamer or tray: throw away a put-back siomai.
+    /// </summary>
     private void HandleCoreInput(InputEvent @event)
     {
         if (_game == null)
             return;
 
-        if (@event is not InputEventMouseButton mouse)
-            return;
-
-        if (mouse.ButtonIndex != MouseButton.Left)
-            return;
-
-        var stall = _game.Stall;
-
-        // Releasing the mouse stops refilling soy sauce.
-        if (!mouse.Pressed)
+        if (@event is not InputEventMouseButton mouse ||
+            mouse.ButtonIndex is not (MouseButton.Left or MouseButton.Right))
         {
-            StopSoyRefill();
             return;
         }
 
-        // Customer interactions during service.
+        // StallView coordinates, used for stations and boats.
+        Vector2 point = _stall.GetLocalMousePosition();
+
+        if (!mouse.Pressed)
+        {
+            if (mouse.ButtonIndex == _soyButton)
+                StopSoyRefill();
+
+            if (mouse.ButtonIndex == MouseButton.Left)
+                FinishIngredientDrag(point);
+
+            return;
+        }
+
+        bool left = mouse.ButtonIndex == MouseButton.Left;
+
         if (_game.DayManager.CanServeCustomers)
         {
-            int slotIndex = FindCustomerAt(
-                GetGlobalMousePosition());
+            HandleServiceClick(point, mouse.ButtonIndex, left, mouse.ShiftPressed);
+            return;
+        }
 
-            if (slotIndex >= 0)
+        // Prevent station interactions outside Prep and Open.
+        if (!_game.Stall.CanPrepare)
+            return;
+
+        // Prep: either button prepares a station.
+        HandleStationPrep(point, mouse.ButtonIndex);
+    }
+
+
+    /// <summary>A press during service (Open).</summary>
+    private void HandleServiceClick(
+        Vector2 point,
+        MouseButton button,
+        bool left,
+        bool shift)
+    {
+        _dragIngredient = null;
+
+        if (left)
+        {
+            int customerSlot = FindCustomerAt(GetGlobalMousePosition());
+
+            if (customerSlot >= 0)
             {
-                HandleCoreCustomerClick(slotIndex);
+                HandleCoreCustomerClick(customerSlot);
                 return;
             }
         }
 
-        // Prevent station interactions outside Prep and Open.
-        if (!stall.CanPrepare)
+        int boatSlot = BoatAt(point);
+
+        if (boatSlot >= 0)
+        {
+            ServiceSlot slot = _slots[boatSlot];
+
+            if (left)
+                ServeCoreSlot(slot);
+            else if (shift)
+                DiscardCorePlate(slot);
+            else
+                ReturnFromCorePlate(slot);
+
+            return;
+        }
+
+        Ingredient? ingredient = IngredientAt(point);
+
+        if (left)
+        {
+            // Applied on release: over a boat, or over the same station.
+            _dragIngredient = ingredient;
+            return;
+        }
+
+        if (shift && ingredient == Ingredient.Siomai)
+        {
+            DiscardReturnedSiomai();
+            return;
+        }
+
+        HandleStationPrep(point, button);
+    }
+
+
+    /// <summary>
+    /// Prepares the station under the point: slices calamansi, starts a soy
+    /// refill held by <paramref name="button"/>, or works the steamer.
+    /// </summary>
+    private void HandleStationPrep(Vector2 point, MouseButton button)
+    {
+        if (_game == null)
             return;
 
-        // Convert the mouse position into StallView coordinates.
-        Vector2 point = _stall.GetLocalMousePosition();
+        var stall = _game.Stall;
 
         // Calamansi station.
         if (((Rect2)StallView.CalamansiBinRect).HasPoint(point))
@@ -424,6 +529,9 @@ public partial class MainView : Node2D
             stall.PerformPrepTask(stall.RefillTask);
 
             _isHoldingSoy = stall.RefillTask.IsRefilling;
+
+            if (_isHoldingSoy)
+                _soyButton = button;
 
             _coreStatus = _isHoldingSoy
                 ? "Refilling soy sauce..."
@@ -542,6 +650,292 @@ public partial class MainView : Node2D
     }
 
 
+    // ------------------------------------------------- service (Open phase)
+    // Every change to a plate, the wallet or reputation goes through the
+    // core (Stall and CustomerQueue); the view only picks the plate.
+
+    /// <summary>The ingredient a station gives, or null if the point is on none.</summary>
+    private static Ingredient? IngredientAt(Vector2 point)
+    {
+        if (((Rect2)StallView.SteamerRect).HasPoint(point) ||
+            ((Rect2)StallView.TrayRect).HasPoint(point))
+        {
+            return Ingredient.Siomai;
+        }
+
+        if (((Rect2)StallView.CalamansiBinRect).HasPoint(point))
+            return Ingredient.Calamansi;
+
+        if (((Rect2)StallView.SoyBottleRect).HasPoint(point))
+            return Ingredient.SoySauce;
+
+        if (((Rect2)StallView.ChiliJarRect).HasPoint(point))
+            return Ingredient.ChiliSauce;
+
+        return null;
+    }
+
+    /// <summary>The slot whose paper boat is under the point, or -1.</summary>
+    private int BoatAt(Vector2 point)
+    {
+        foreach (ServiceSlot slot in _slots)
+        {
+            if (_stall.BoatRect(slot.Position.X).HasPoint(point))
+                return slot.Index;
+        }
+
+        return -1;
+    }
+
+    /// <summary>
+    /// Left button released: a picked-up ingredient goes onto the boat under
+    /// the point, or, released on the same station, onto the selected plate.
+    /// </summary>
+    private void FinishIngredientDrag(Vector2 point)
+    {
+        if (_dragIngredient is not Ingredient ingredient)
+            return;
+
+        _dragIngredient = null;
+
+        // The stall may have closed while the button was held.
+        if (_game == null || !_game.DayManager.CanServeCustomers)
+            return;
+
+        int boatSlot = BoatAt(point);
+
+        if (boatSlot >= 0)
+        {
+            AddIngredientTo(_slots[boatSlot], ingredient);
+            return;
+        }
+
+        if (IngredientAt(point) != ingredient)
+            return;   // dropped somewhere else: nothing happens
+
+        if (_selectedSlotIndex is not int selected)
+        {
+            _coreStatus = "Click a customer to select their order first.";
+            return;
+        }
+
+        AddIngredientTo(_slots[selected], ingredient);
+    }
+
+    private void AddIngredientTo(ServiceSlot slot, Ingredient ingredient)
+    {
+        if (_game == null)
+            return;
+
+        if (!slot.IsRegistered ||
+            slot.CoreCustomer is not { IsWaiting: true })
+        {
+            _coreStatus =
+                $"Slot {slot.Index + 1} has no order to prepare.";
+            return;
+        }
+
+        var stall = _game.Stall;
+        Plate plate = slot.CorePlate;
+
+        bool added = ingredient switch
+        {
+            Ingredient.Siomai => stall.AddSiomaiToPlate(plate),
+            Ingredient.Calamansi => stall.AddCalamansiToPlate(plate),
+            Ingredient.SoySauce => stall.AddSoySauceToPlate(plate),
+            _ => stall.AddChiliSauceToPlate(plate),
+        };
+
+        // The plate just worked on becomes the selected order.
+        _selectedSlotIndex = slot.Index;
+
+        if (added)
+        {
+            _coreStatus =
+                $"Slot {slot.Index + 1} boat: {DescribePlate(plate)}";
+
+            // The core allows raw or burnt siomai on a plate; warn the player.
+            if (ingredient == Ingredient.Siomai)
+            {
+                CookingState state = plate.Siomai[plate.SiomaiCount - 1];
+
+                if (state == CookingState.Raw)
+                    _coreStatus += " (that one is raw!)";
+                else if (state == CookingState.Overcooked)
+                    _coreStatus += " (that one is burnt!)";
+            }
+
+            return;
+        }
+
+        _coreStatus = ingredient switch
+        {
+            Ingredient.Siomai =>
+                "No siomai to take. Right-click the steamer to steam more.",
+            Ingredient.Calamansi =>
+                "No calamansi halves. Right-click the bin to slice more.",
+            Ingredient.SoySauce when plate.HasSoySauce =>
+                "This plate already has soy sauce.",
+            Ingredient.SoySauce =>
+                "Soy sauce is empty. Hold right-click on the bottle.",
+            _ => "This plate already has chili sauce.",
+        };
+    }
+
+    /// <summary>Serves the slot's plate through CustomerQueue.ServeCustomer.</summary>
+    private void ServeCoreSlot(ServiceSlot slot)
+    {
+        if (_game == null)
+            return;
+
+        Customer? customer = slot.CoreCustomer;
+
+        if (!slot.IsRegistered ||
+            customer == null ||
+            !customer.IsWaiting)
+        {
+            _coreStatus =
+                $"Slot {slot.Index + 1} has no order to serve.";
+            return;
+        }
+
+        if (slot.CorePlate.SiomaiCount == 0)
+        {
+            _coreStatus = "Put siomai on the plate first.";
+            return;
+        }
+
+        // The core applies the payment, tip and reputation change.
+        ServiceResult? result =
+            _game.CustomerQueue.ServeCustomer(
+                customer,
+                slot.CorePlate);
+
+        if (result == null)
+        {
+            _coreStatus = "Unable to serve this order.";
+            return;
+        }
+
+        bool happy =
+            result.Reaction is CustomerReaction.VerySatisfied
+                            or CustomerReaction.Satisfied;
+
+        // A served plate can't be changed or reused.
+        slot.CorePlate = new Plate();
+
+        SendCoreCustomerAway(slot, happy: happy);
+
+        // Don't overwrite a game-over message.
+        if (!_game.DayManager.IsGameOver)
+        {
+            _coreStatus =
+                $"{customer.Name}: {DescribeReaction(result.Reaction)} " +
+                $"+P{result.Payment + result.Tip:0}, " +
+                $"rep {result.ReputationChange:+0;-0;0}";
+        }
+    }
+
+    /// <summary>
+    /// Puts one item from the slot's plate back where it came from:
+    /// chili, then soy, then calamansi, then the last siomai.
+    /// </summary>
+    private void ReturnFromCorePlate(ServiceSlot slot)
+    {
+        if (_game == null)
+            return;
+
+        var stall = _game.Stall;
+        Plate plate = slot.CorePlate;
+
+        (string item, bool returned) = plate switch
+        {
+            { HasChiliSauce: true } =>
+                ("chili sauce", stall.ReturnChiliSauceFromPlate(plate)),
+            { HasSoySauce: true } =>
+                ("soy sauce", stall.ReturnSoySauceFromPlate(plate)),
+            { CalamansiCount: > 0 } =>
+                ("calamansi", stall.ReturnCalamansiFromPlate(plate)),
+            { SiomaiCount: > 0 } =>
+                ("siomai", stall.ReturnSiomaiFromPlate(plate)),
+            _ => ("", false),
+        };
+
+        if (item.Length == 0)
+        {
+            _coreStatus = $"Slot {slot.Index + 1}'s boat is empty.";
+            return;
+        }
+
+        _coreStatus = returned
+            ? $"Put back {item}. Slot {slot.Index + 1} boat: {DescribePlate(plate)}"
+            : $"No room to put back {item}. Shift+right-click to discard the plate.";
+    }
+
+    /// <summary>Throws away everything on the slot's plate (Stall.DiscardPlate).</summary>
+    private void DiscardCorePlate(ServiceSlot slot)
+    {
+        if (_game == null)
+            return;
+
+        if (IsEmpty(slot.CorePlate))
+        {
+            _coreStatus = $"Slot {slot.Index + 1}'s boat is empty.";
+            return;
+        }
+
+        if (_game.Stall.DiscardPlate(slot.CorePlate))
+            _coreStatus = $"Threw away slot {slot.Index + 1}'s plate.";
+    }
+
+    /// <summary>Throws away the next put-back siomai (used first otherwise).</summary>
+    private void DiscardReturnedSiomai()
+    {
+        if (_game == null)
+            return;
+
+        _coreStatus = _game.Stall.DiscardReturnedSiomai(0)
+            ? "Threw away a put-back siomai."
+            : "No put-back siomai to throw away.";
+    }
+
+    private static bool IsEmpty(Plate plate) =>
+        plate.SiomaiCount == 0 &&
+        plate.CalamansiCount == 0 &&
+        !plate.HasSoySauce &&
+        !plate.HasChiliSauce;
+
+    private static string DescribePlate(Plate plate)
+    {
+        if (IsEmpty(plate))
+            return "empty";
+
+        string description = $"{plate.SiomaiCount} siomai";
+
+        if (plate.CalamansiCount > 0)
+            description += $" + {plate.CalamansiCount} calamansi";
+
+        if (plate.HasSoySauce)
+            description += " + soy";
+
+        if (plate.HasChiliSauce)
+            description += " + chili";
+
+        return description;
+    }
+
+    private static string DescribeReaction(CustomerReaction reaction) =>
+        reaction switch
+        {
+            CustomerReaction.VerySatisfied => "Very satisfied!",
+            CustomerReaction.Satisfied => "Satisfied.",
+            CustomerReaction.IncorrectOrder => "Wrong order!",
+            CustomerReaction.PoorCooking => "Badly cooked siomai!",
+            CustomerReaction.IncorrectAndPoorCooking => "Wrong and badly cooked!",
+            _ => "Too slow!",
+        };
+
+
 
     
     private void UpdateCoreHud()
@@ -571,11 +965,9 @@ public partial class MainView : Node2D
         _interactionStatus.Text =
             $"{day.CurrentPhase}: {_coreStatus}";
 
-        // Available raw supplies.
-        _orderLabel.Text =
-            $"Stock: {stall.Inventory.GetQuantity("RawSiomai")} S, " +
-            $"{stall.Inventory.GetQuantity("Calamansi")} C, " +
-            $"{stall.Inventory.GetQuantity("SoySauce")} Y";
+        int rawSiomai = stall.Inventory.GetQuantity("RawSiomai");
+        int rawCalamansi = stall.Inventory.GetQuantity("Calamansi");
+        int rawSoy = stall.Inventory.GetQuantity("SoySauce");
 
         string steamerStatus;
 
@@ -605,26 +997,41 @@ public partial class MainView : Node2D
 
         }
 
+        // Prepared ingredients: steamer, calamansi halves, soy sauce.
+        string stations =
+            $"S:{steamerStatus} " +
+            $"C:{stall.Calamansi.Quantity}/{stall.Calamansi.Capacity} " +
+            $"Y:{stall.SoySauce.Quantity}/{stall.SoySauce.Capacity}";
+
         if (day.CurrentPhase == DayPhase.Prep)
         {
-            _prepLabel.Text =
-                $"S:{steamerStatus} " +
-                $"C:{stall.Calamansi.Quantity}/{stall.Calamansi.Capacity} " +
-                $"Y:{stall.SoySauce.Quantity}/{stall.SoySauce.Capacity}";
+            // Available raw supplies.
+            _orderLabel.Text =
+                $"Stock: {rawSiomai} S, {rawCalamansi} C, {rawSoy} Y";
+
+            _prepLabel.Text = stations;
+
+            _controlsHint.Text = "Click stations to prepare";
         }
         else
         {
+            // During service the stations stay visible beside the timer.
+            _orderLabel.Text = stall.ReturnedSiomaiCount > 0
+                ? $"{stations} Back:{stall.ReturnedSiomaiCount}"
+                : stations;
+
             int seconds = (int)Math.Ceiling(
                 day.TimeRemaining);
 
             _prepLabel.Text =
-                $"Time: {seconds / 60:00}:{seconds % 60:00}";
+                $"Time {seconds / 60:00}:{seconds % 60:00} " +
+                $"Raw {rawSiomai}/{rawCalamansi}/{rawSoy}";
 
-            // Time is up, but customers who ordered still wait.
             if (day.CurrentPhase == DayPhase.Open)
             {
+                // Time is up, but customers who ordered still wait.
                 _controlsHint.Text = day.TimeRemaining > 0
-                    ? "Click customers to order"
+                    ? "L add/serve, R refill/return, Shift+R bin"
                     : "Finish remaining orders";
             }
         }
@@ -672,6 +1079,8 @@ public partial class MainView : Node2D
         Vector2 point =
             _stall.GetLocalMousePosition();
 
+        bool serving = _game.DayManager.CanServeCustomers;
+
         bool hoveringStation =
             _game.Stall.CanPrepare &&
             (
@@ -682,16 +1091,22 @@ public partial class MainView : Node2D
                     .HasPoint(point) ||
 
                 ((Rect2)StallView.SoyBottleRect)
-                    .HasPoint(point)
+                    .HasPoint(point) ||
+
+                // Ingredient-only stations during service.
+                (serving && IngredientAt(point) != null)
             );
 
         bool hoveringCustomer =
-            _game.DayManager.CanServeCustomers &&
+            serving &&
             FindCustomerAt(
                 GetGlobalMousePosition()) >= 0;
 
+        bool hoveringBoat =
+            serving && BoatAt(point) >= 0;
+
         bool hovering =
-            hoveringStation || hoveringCustomer;
+            hoveringStation || hoveringCustomer || hoveringBoat;
 
         if (hovering == _isHovering)
             return;
@@ -821,8 +1236,9 @@ public partial class MainView : Node2D
         {
             _selectedSlotIndex = slotIndex;
 
+            // The card shows the order and the boat shows the plate.
             _coreStatus =
-                $"Slot {slotIndex + 1}: " +
+                $"Slot {slotIndex + 1} selected: " +
                 $"{DescribeCoreOrder(customer.CurrentOrder!)}";
         }
     }
@@ -1235,8 +1651,10 @@ public partial class MainView : Node2D
                 }
                 else if (customer.IsWaiting)
                 {
-                    status =
-                        StallView.CardStatus.Waiting;
+                    // PREP once something is on their plate.
+                    status = IsEmpty(slot.CorePlate)
+                        ? StallView.CardStatus.Waiting
+                        : StallView.CardStatus.Preparing;
 
                     order = customer.CurrentOrder;
 
@@ -1260,12 +1678,20 @@ public partial class MainView : Node2D
                 (order?.CalamansiCount ?? 0) > 0,
                 order?.RequiresChiliSauce ?? false);
 
+            // The boat shows the actual plate.
+            Plate plate = slot.CorePlate;
+
             _stall.SetSlot(
                 slot.Index,
                 slot.Position.X,
                 card,
-                boatSiomai: 0);
+                boatSiomai: plate.SiomaiCount,
+                boatSoy: plate.HasSoySauce,
+                boatCalamansi: plate.CalamansiCount > 0,
+                boatChili: plate.HasChiliSauce);
         }
+
+        _stall.SelectedSlot = _selectedSlotIndex ?? -1;
     }
 
     private void HandleCustomerClick(int slotIndex)
