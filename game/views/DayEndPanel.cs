@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 
 using Godot;
 
@@ -8,9 +9,10 @@ namespace Siomaian.Views;
 
 /// <summary>
 /// Shown when the stall closes: the day's results from the core, then either
-/// a Next Day button or, once the game has ended, the ending and a Restart
-/// Game button. The text is filled in when the panel opens, so it keeps the
-/// day's statistics even though DayManager.NextDay resets them later.
+/// a Next Day button or, once the game has ended, the ending, the week's
+/// totals and a Restart Game button. The text is filled in when the panel
+/// opens, so it keeps the day's statistics even though DayManager.NextDay
+/// resets them later. Every number comes from the core.
 /// </summary>
 public partial class DayEndPanel : ModalPanel
 {
@@ -36,8 +38,13 @@ public partial class DayEndPanel : ModalPanel
         _restart = AddButton(buttons, "Restart Game", () => RestartPressed?.Invoke());
     }
 
-    /// <summary>Fills in the closing day's results and shows the panel.</summary>
-    public void ShowSummary(DayManager day, Stall stall, string dayName)
+    /// <summary>
+    /// Fills in the closing day's results (or, once the game is over, the
+    /// week's) and shows the panel. <paramref name="saved"/> says whether
+    /// the end-of-day save was written.
+    /// </summary>
+    public void ShowSummary(DayManager day, Stall stall, string dayName,
+                            RegularRoster regulars, bool saved)
     {
         _title.Text = day.Result switch
         {
@@ -51,25 +58,13 @@ public partial class DayEndPanel : ModalPanel
             "font_color",
             day.Result is GameResult.LostRent or GameResult.LostReputation ? Warning : Ink);
 
-        string text =
-            $"Day {day.CurrentDay}/{DayManager.TotalDays}: {dayName}\n" +
-            $"Customers served: {day.CustomersServed}\n" +
-            $"Revenue: P{day.DailyEarnings:0}   Tips: P{day.DailyTips:0}\n" +
-            $"Reputation: {day.Reputation}/100\n";
+        string text = day.IsGameOver
+            ? WeekSummary(day, stall, regulars)
+            : DaySummary(day, stall, dayName, regulars);
 
-        if (day.Result == GameResult.Won)
-            text += $"Friday rent paid: P{DayManager.FridayRent:0}\n";
-        else if (day.Result == GameResult.LostRent)
-            text += $"Friday rent of P{DayManager.FridayRent:0} was more than you had.\n";
-
-        text +=
-            $"Wallet: P{stall.Wallet.Balance:0}\n" +
-            $"Raw supplies: {stall.Inventory.GetQuantity("RawSiomai")} siomai, " +
-            $"{stall.Inventory.GetQuantity("Calamansi")} calamansi, " +
-            $"{stall.Inventory.GetQuantity("SoySauce")} soy";
-
-        if (!day.IsGameOver && day.IsTutorial)
-            text += "\nTutorial over: reputation resets to 100 tomorrow.";
+        text += !saved
+            ? "\nThe game could not be saved."
+            : day.IsGameOver ? "\nResult saved." : "\nProgress saved.";
 
         _body.Text = text;
 
@@ -81,4 +76,50 @@ public partial class DayEndPanel : ModalPanel
 
         Show();
     }
+
+    private static string DaySummary(DayManager day, Stall stall, string dayName, RegularRoster regulars)
+    {
+        string text =
+            $"Day {day.CurrentDay}/{DayManager.TotalDays}: {dayName}\n" +
+            $"Customers served: {day.CustomersServed}\n" +
+            $"Revenue: P{day.DailyEarnings:0}   Tips: P{day.DailyTips:0}\n" +
+            $"Reputation: {day.Reputation}/100\n";
+
+        text +=
+            $"Wallet: P{stall.Wallet.Balance:0}\n" +
+            $"Raw supplies: {stall.Inventory.GetQuantity("RawSiomai")} siomai, " +
+            $"{stall.Inventory.GetQuantity("Calamansi")} calamansi, " +
+            $"{stall.Inventory.GetQuantity("SoySauce")} soy";
+
+        text += "\n" + Friendships(regulars);
+
+        if (day.IsTutorial)
+            text += "\nTutorial over: reputation resets to 100 tomorrow.";
+
+        return text;
+    }
+
+    /// <summary>The whole week, from the core's running totals.</summary>
+    private static string WeekSummary(DayManager day, Stall stall, RegularRoster regulars)
+    {
+        string rent = day.Result switch
+        {
+            GameResult.Won => $"Rent paid: P{day.RentPaid:0}",
+            GameResult.LostRent => $"Rent of P{DayManager.FridayRent:0} was more than you had.",
+            _ => "Rent: not reached (the week ended early)",
+        };
+
+        return
+            $"Week summary (ended on day {day.CurrentDay} of {DayManager.TotalDays})\n" +
+            $"Customers served: {day.WeekCustomersServed}\n" +
+            $"Sales: P{day.WeekEarnings:0}   Tips: P{day.WeekTips:0}\n" +
+            $"{rent}\n" +
+            $"Final wallet: P{stall.Wallet.Balance:0}\n" +
+            $"Final reputation: {day.Reputation}/100\n" +
+            Friendships(regulars);
+    }
+
+    private static string Friendships(RegularRoster regulars) =>
+        "Friendship: " + string.Join(", ",
+            regulars.Regulars.Select(r => $"{r.Name} {r.Friendship}/{Regular.MaxFriendship}"));
 }

@@ -56,6 +56,30 @@ public partial class MainView : Node2D
 
     private DayEndPanel _dayEndPanel = null!;
 
+    private MainMenuPanel _mainMenu = null!;
+
+    private HowToPlayPanel _howToPlay = null!;
+
+    private PausePanel _pausePanel = null!;
+
+    // Where How to Play returns to when it closes.
+    private enum HowToPlayReturn
+    {
+        MainMenu,
+        Pause,
+        StartDay,
+    }
+
+    private HowToPlayReturn _howToPlayReturn;
+
+    // Set by Restart Game: the reloaded scene skips the menu and starts a
+    // new game straight away. Static, so it survives the scene reload.
+    private static bool s_startNewGameOnLoad;
+
+    // Core customers sent towards the stall today; every other one (the
+    // 1st, 3rd and 5th) is a regular, until all three have come by.
+    private int _coreSpawnsToday;
+
     // True once the end-of-day panel has been shown for the current Close.
     private bool _dayEndShown;
 
@@ -239,6 +263,8 @@ public partial class MainView : Node2D
 
         if (_coreMode)
         {
+            // A fresh game sits behind the main menu; nothing runs until
+            // the menu closes, because the tree is paused.
             _game = new GameController();
 
             _game.DayManager.PhaseChanged +=
@@ -249,11 +275,23 @@ public partial class MainView : Node2D
 
             CreateShopAndDayEndPanels();
 
+            CreateMenuPanels();
+
             // Show the real (empty) stations from the first frame, never
             // the decorative full ones.
             UpdateCoreStall();
 
             UpdateCoreHud();
+
+            if (s_startNewGameOnLoad)
+            {
+                s_startNewGameOnLoad = false;
+                StartNewGame();
+            }
+            else
+            {
+                ShowMainMenu();
+            }
 
             return;
         }
@@ -360,6 +398,13 @@ public partial class MainView : Node2D
 
         if (_coreMode)
         {
+            if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
+            {
+                GetViewport().SetInputAsHandled();
+                PauseGame();
+                return;
+            }
+
             HandleCoreInput(@event);
 
             return;
@@ -651,7 +696,8 @@ public partial class MainView : Node2D
     }
 
     private bool IsPanelOpen =>
-        _shopPanel.Visible || _dayEndPanel.Visible;
+        _shopPanel.Visible || _dayEndPanel.Visible ||
+        _mainMenu.Visible || _howToPlay.Visible || _pausePanel.Visible;
 
     private void OnShopPressed()
     {
@@ -676,10 +722,15 @@ public partial class MainView : Node2D
         _dragIngredient = null;
         _shopPanel.Close();
 
+        // The end-of-day checkpoint: written once per closed day.
+        bool saved = SaveStore.Save(_game.CreateCheckpoint());
+
         _dayEndPanel.ShowSummary(
             _game.DayManager,
             _game.Stall,
-            DayName(_game.DayManager.CurrentDay));
+            DayName(_game.DayManager.CurrentDay),
+            _game.Regulars,
+            saved);
     }
 
     private void OnNextDayPressed()
@@ -720,6 +771,12 @@ public partial class MainView : Node2D
         StopSoyRefill();
         _dragIngredient = null;
 
+        // The new scene starts a new game instead of showing the menu.
+        s_startNewGameOnLoad = true;
+
+        // Pausing belongs to the tree, not the scene: never reload paused.
+        GetTree().Paused = false;
+
         Input.SetDefaultCursorShape(Input.CursorShape.Arrow);
         GetTree().ReloadCurrentScene();
     }
@@ -755,12 +812,172 @@ public partial class MainView : Node2D
 
         _dragIngredient = null;
         _coreSpawnTimer = 0f;
+        _coreSpawnsToday = 0;
 
         // NextDay's ResetPreparation already stopped the core refill.
         _isHoldingSoy = false;
 
         _isHovering = false;
         Input.SetDefaultCursorShape(Input.CursorShape.Arrow);
+    }
+
+    // ------------------------------------- main menu, tutorial and pause
+
+    private void CreateMenuPanels()
+    {
+        // Added after the other panels, so they draw on top.
+        _mainMenu = new MainMenuPanel();
+        _mainMenu.NewGamePressed += OnNewGamePressed;
+        _mainMenu.ContinuePressed += OnContinuePressed;
+        _mainMenu.HowToPlayPressed += () => OpenHowToPlay(HowToPlayReturn.MainMenu);
+        AddChild(_mainMenu);
+
+        _pausePanel = new PausePanel();
+        _pausePanel.ResumePressed += ResumeGame;
+        _pausePanel.HowToPlayPressed += () => OpenHowToPlay(HowToPlayReturn.Pause);
+        AddChild(_pausePanel);
+
+        _howToPlay = new HowToPlayPanel();
+        _howToPlay.Closed += OnHowToPlayClosed;
+        AddChild(_howToPlay);
+    }
+
+    /// <summary>
+    /// Freezes the game: MainView, the customers and every core timer stop,
+    /// because they only run from _Process. Panels set to always process
+    /// keep working.
+    /// </summary>
+    private void FreezeGame()
+    {
+        StopSoyRefill();
+        _dragIngredient = null;
+
+        _isHovering = false;
+        Input.SetDefaultCursorShape(Input.CursorShape.Arrow);
+
+        GetTree().Paused = true;
+    }
+
+    private void ShowMainMenu(string? note = null)
+    {
+        FreezeGame();
+        _mainMenu.Open(SaveStore.LoadResumable(), note);
+    }
+
+    /// <summary>
+    /// New Game from the menu. When it replaces a game that could have been
+    /// continued (the player confirmed), that save is removed first, so
+    /// Continue can't bring the old week back.
+    /// </summary>
+    private void OnNewGamePressed(bool replacesSave)
+    {
+        if (replacesSave && !SaveStore.Delete())
+        {
+            // Still start over: this game's first end-of-day save replaces it.
+            GD.PushWarning("[Save] Starting a new game; the old save stays until the first day ends.");
+        }
+
+        StartNewGame();
+    }
+
+    /// <summary>A fresh game on Monday, with the tutorial first.</summary>
+    private void StartNewGame()
+    {
+        StartGame(new GameController());
+        OpenHowToPlay(HowToPlayReturn.StartDay, tutorial: true);
+    }
+
+    private void OnContinuePressed()
+    {
+        // Read again: the file may have changed since the menu opened.
+        GameCheckpoint? checkpoint = SaveStore.LoadResumable();
+
+        if (checkpoint == null)
+        {
+            ShowMainMenu("The saved game could not be loaded.");
+            return;
+        }
+
+        StartGame(GameController.Resume(checkpoint));
+
+        _coreStatus =
+            $"Welcome back! {DayName(_game!.DayManager.CurrentDay)}: " +
+            "prepare your stall before opening.";
+
+        UpdateCoreHud();
+        ResumeGame();
+    }
+
+    /// <summary>Switches the view to another game and clears everything from the old one.</summary>
+    private void StartGame(GameController game)
+    {
+        if (_game != null)
+            _game.DayManager.PhaseChanged -= OnCorePhaseChanged;
+
+        _game = game;
+        _game.DayManager.PhaseChanged += OnCorePhaseChanged;
+
+        ResetCoreServiceView();
+
+        _dayEndShown = false;
+        _dayEndPanel.Hide();
+        _shopPanel.Close();
+        _mainMenu.Hide();
+
+        _coreStatus = "Prepare your stall before opening.";
+
+        UpdateCoreStall();
+        UpdateCoreHud();
+    }
+
+    private void OpenHowToPlay(HowToPlayReturn returnTo, bool tutorial = false)
+    {
+        FreezeGame();
+
+        _howToPlayReturn = returnTo;
+        _mainMenu.Hide();
+        _pausePanel.Hide();
+        _howToPlay.Open(tutorial);
+    }
+
+    private void OnHowToPlayClosed()
+    {
+        switch (_howToPlayReturn)
+        {
+            case HowToPlayReturn.MainMenu:
+                ShowMainMenu();
+                break;
+
+            case HowToPlayReturn.Pause:
+                _pausePanel.Show();
+                break;
+
+            default:
+                ResumeGame();
+                break;
+        }
+    }
+
+    /// <summary>Escape: pause during Prep or service, when no panel is open.</summary>
+    private void PauseGame()
+    {
+        if (_game == null ||
+            _restarting ||
+            IsPanelOpen ||
+            _game.DayManager.IsGameOver ||
+            _game.DayManager.CurrentPhase == DayPhase.Close)
+        {
+            return;
+        }
+
+        FreezeGame();
+        _pausePanel.Show();
+    }
+
+    private void ResumeGame()
+    {
+        _pausePanel.Hide();
+        GetTree().Paused = false;
     }
 
     private static string DayName(int day) => day switch
@@ -1039,6 +1256,17 @@ public partial class MainView : Node2D
                 $"{customer.Name}: {DescribeReaction(result.Reaction)} " +
                 $"+P{result.Payment + result.Tip:0}, " +
                 $"rep {result.ReputationChange:+0;-0;0}";
+
+            // A regular who just became a better friend.
+            if (customer is RegularSuki { RaisedFriendship: true } suki)
+            {
+                Regular regular = suki.Regular;
+
+                _coreStatus = regular.IsBestFriend
+                    ? $"{regular.Name}: {regular.CurrentLine}"
+                    : _coreStatus +
+                      $", friendship {regular.Friendship}/{Regular.MaxFriendship}";
+            }
         }
     }
 
@@ -1181,7 +1409,7 @@ public partial class MainView : Node2D
 
         string hint = day.CurrentPhase switch
         {
-            DayPhase.Prep => "Click the stations to prepare",
+            DayPhase.Prep => "Click the stations to prepare · Esc: pause",
             DayPhase.Open when day.TimeRemaining > 0 =>
                 "Left: add or serve · Right: refill or put back",
             DayPhase.Open => "Serve the remaining orders",
@@ -1448,6 +1676,31 @@ public partial class MainView : Node2D
 
 
 
+    /// <summary>
+    /// The 1st, 3rd and 5th customers of each day are the regulars (a
+    /// different one leads each day), so a normal day meets all three.
+    /// Everyone else is a random Student, Manong or Rushed Worker.
+    /// </summary>
+    private Customer CreateNextCoreCustomer()
+    {
+        if (_game != null &&
+            _coreSpawnsToday % 2 == 0 &&
+            _game.Regulars.TakeNextVisitor(_game.DayManager.CurrentDay) is Regular regular)
+        {
+            return new RegularSuki(regular);
+        }
+
+        return CreateRandomCoreCustomer();
+    }
+
+    /// <summary>Each regular's own colour, so they are recognisable on every visit.</summary>
+    private static Color RegularTint(Regular regular) => regular.Id switch
+    {
+        "joy" => new Color(1f, 0.78f, 0.85f),
+        "ben" => new Color(0.72f, 0.84f, 1f),
+        _ => new Color(0.86f, 0.78f, 1f),
+    };
+
     private Customer CreateRandomCoreCustomer()
     {
         return _rng.RandiRange(0, 2) switch
@@ -1503,7 +1756,9 @@ public partial class MainView : Node2D
         }
 
         Customer coreCustomer =
-            CreateRandomCoreCustomer();
+            CreateNextCoreCustomer();
+
+        _coreSpawnsToday++;
 
         var customerView = new CustomerView
         {
@@ -1513,7 +1768,10 @@ public partial class MainView : Node2D
         customerView.Setup(
             CustomerTexture,
             speed: speed,
-            maxPatience: coreCustomer.GetPatience());
+            maxPatience: coreCustomer.GetPatience(),
+            tint: coreCustomer is RegularSuki suki
+                ? RegularTint(suki.Regular)
+                : null);
 
         slot.Customer = customerView;
         slot.CoreCustomer = coreCustomer;
@@ -1891,7 +2149,8 @@ public partial class MainView : Node2D
                 order?.SiomaiCount ?? 0,
                 order?.RequiresSoySauce ?? false,
                 (order?.CalamansiCount ?? 0) > 0,
-                order?.RequiresChiliSauce ?? false);
+                order?.RequiresChiliSauce ?? false,
+                Regular: slot.IsRegistered && customer is RegularSuki);
 
             // The boat shows the actual plate.
             Plate plate = slot.CorePlate;

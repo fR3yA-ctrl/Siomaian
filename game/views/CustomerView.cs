@@ -17,6 +17,7 @@ public partial class CustomerView : Node2D
     private readonly Queue<Vector2> _waypoints = new();
 
     private Texture2D? _texture;
+    private Color _tint = Colors.White;
     private float _speed = 40f;
     private float _maxPatience = 15f;
 
@@ -32,12 +33,16 @@ public partial class CustomerView : Node2D
     /// <summary>True while the customer still has points to walk to.</summary>
     public bool IsMoving => _waypoints.Count > 0;
 
-    /// <summary>Call before adding the customer to the scene.</summary>
-    public void Setup(Texture2D texture, float speed, float maxPatience)
+    /// <summary>
+    /// Call before adding the customer to the scene. <paramref name="tint"/>
+    /// colours the sprite, so a regular looks the same on every visit.
+    /// </summary>
+    public void Setup(Texture2D texture, float speed, float maxPatience, Color? tint = null)
     {
         _texture = texture;
         _speed = speed;
         _maxPatience = maxPatience;
+        _tint = tint ?? Colors.White;
     }
 
     public override void _Ready()
@@ -54,6 +59,7 @@ public partial class CustomerView : Node2D
             Frame = 0,
             Centered = false,
             Offset = new Vector2(-FrameWidth / 2, -FrameHeight),
+            SelfModulate = _tint,
         };
         AddChild(_sprite);
 

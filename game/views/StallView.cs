@@ -30,8 +30,14 @@ public partial class StallView : Node2D
         Ready,
     }
 
-    /// <summary>One customer's card: their status and, once ordered, what they asked for.</summary>
-    public readonly record struct OrderCard(CardStatus Status, int SiomaiCount, bool Soy, bool Calamansi, bool Chili);
+    /// <summary>
+    /// One customer's card: their status and, once ordered, what they asked
+    /// for. A regular's card has a gold band along the top.
+    /// </summary>
+    public readonly record struct OrderCard(CardStatus Status, int SiomaiCount, bool Soy, bool Calamansi, bool Chili,
+                                            bool Regular = false);
+
+    private static readonly Color RegularGold = new(0.93f, 0.72f, 0.15f);
 
     /// <summary>
     /// What the stations hold, copied from the core each frame. Only drawn,
@@ -669,14 +675,16 @@ public partial class StallView : Node2D
             case CardStatus.None:
                 return;
             case CardStatus.WantsToOrder:
-                DrawBubble(x, y, "!", new Color(0.85f, 0.45f, 0.1f));
+                DrawBubble(x, y, "!", new Color(0.85f, 0.45f, 0.1f), card.Regular);
                 return;
             case CardStatus.Ordering:
-                DrawBubble(x, y, "...", Ink);
+                DrawBubble(x, y, "...", Ink, card.Regular);
                 return;
         }
 
         DrawPaper(x, y, CardWidth, CardHeight);
+        if (card.Regular)
+            Fill(x + 1, y, CardWidth - 2, 3, RegularGold);
 
         // Siomai icon, count and extras.
         DrawSiomai(new Vector2I(x + CardWidth / 2, y + 26));
@@ -695,10 +703,12 @@ public partial class StallView : Node2D
     }
 
     /// <summary>Small speech bubble with one word, before the order is on a card.</summary>
-    private void DrawBubble(int x, int y, string text, Color colour)
+    private void DrawBubble(int x, int y, string text, Color colour, bool regular)
     {
         const int w = 18, h = 16;
         DrawPaper(x, y + 6, w, h);
+        if (regular)
+            Fill(x + 1, y + 6, w - 2, 3, RegularGold);
         DrawCentredText(text, x, w, y + 18, colour);
     }
 
