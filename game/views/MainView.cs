@@ -1,4 +1,11 @@
+using System;
+
 using Godot;
+
+using Siomaian.Core;
+
+using Siomaian.Controllers;
+
 
 namespace Siomaian.Views;
 
@@ -10,7 +17,16 @@ namespace Siomaian.Views;
 /// </summary>
 public partial class MainView : Node2D
 {
-    private enum CustomerState
+
+    [Export]
+    public bool UseCoreGameplay { get; set; } = true;
+
+    private Label _controlsHint = null!;
+
+    private bool _coreMode;
+
+    private GameController? _game;
+    private enum SlotState
     {
         Empty,
         Arriving,
@@ -19,6 +35,13 @@ public partial class MainView : Node2D
         WaitingForFood,
         Leaving,
     }
+
+    private bool _isHoldingSoy;
+
+    private Button _openStallButton = null!;
+
+    private string _coreStatus =
+        "Prepare your stall before opening.";
 
     private enum OrderKind
     {
@@ -35,13 +58,13 @@ public partial class MainView : Node2D
         {
             Index = index;
             Position = position;
-            State = CustomerState.Empty;
+            State = SlotState.Empty;
         }
 
         public int Index { get; }
         public Vector2 Position { get; }
         public CustomerView? Customer { get; set; }
-        public CustomerState State { get; set; }
+        public SlotState State { get; set; }
         public OrderTicket? RequestedOrder { get; set; }
     }
 
@@ -99,6 +122,48 @@ public partial class MainView : Node2D
         return Mathf.Lerp(FarScale, NearScale, closeness);
     }
 
+    
+    private void OnCorePhaseChanged(DayPhase phase)
+    {
+        if (_game == null)
+            return;
+
+        switch (phase)
+        {
+            case DayPhase.Prep:
+                _coreStatus =
+                    "Prepare your stall before opening.";
+
+                _controlsHint.Text =
+                    "Click stations to prepare";
+
+                break;
+
+            case DayPhase.Open:
+                _coreStatus =
+                    "The stall is now open!";
+
+                _controlsHint.Text =
+                    "Service phase";
+
+                break;
+
+            case DayPhase.Close:
+                // Stop any ongoing preparation.
+                _game.Stall.RefillTask.StopRefilling();
+                _isHoldingSoy = false;
+
+                _coreStatus =
+                    "The stall is now closed.";
+
+                _controlsHint.Text =
+                    "End of day";
+
+                break;
+        }
+    }
+
+    
     public override void _Ready()
     {
         _people = GetNode<Node2D>("People");
@@ -107,16 +172,90 @@ public partial class MainView : Node2D
         _interactionStatus = GetNode<Label>("InteractionStatus");
         _orderLabel = GetNode<Label>("OrderLabel");
         _prepLabel = GetNode<Label>("PrepLabel");
+        _controlsHint = GetNode<Label>("ControlsHint");
+
         _rng.Randomize();
+
+        // Store the gameplay mode for this session.
+        _coreMode = UseCoreGameplay;
+
+        if (_coreMode)
+        {
+            _game = new GameController();
+
+            _game.DayManager.PhaseChanged +=
+                OnCorePhaseChanged;
+
+            _controlsHint.Text =
+                "Click stations to prepare";
+
+            CreateOpenStallButton();
+
+            UpdateCoreHud();
+
+            return;
+        }
 
         FillEmptySlots(force: true);
         UpdateHud();
         UpdateInteractionHud();
     }
 
+
+
+    
     public override void _Process(double delta)
     {
+        if (_coreMode)
+        {
+            if (_game != null)
+            {
+                var stall = _game.Stall;
+
+                // Stop refilling if the mouse is released
+                // or preparation is no longer allowed.
+                if (_isHoldingSoy &&
+                    (!Input.IsMouseButtonPressed(MouseButton.Left) ||
+                    !stall.CanPrepare))
+                {
+                    StopSoyRefill();
+                }
+
+                _game.Update((float)delta);
+
+                // Handle automatic completion of refilling.
+                if (_isHoldingSoy &&
+                    !stall.RefillTask.IsRefilling)
+                {
+                    _isHoldingSoy = false;
+
+                    if (stall.SoySauce.IsFull)
+                    {
+                        _coreStatus = "Soy sauce is ready!";
+                    }
+                    else if (
+                        stall.Inventory.GetQuantity("SoySauce") == 0)
+                    {
+                        _coreStatus =
+                            "No soy sauce reserves remaining.";
+                    }
+                    else
+                    {
+                        _coreStatus =
+                            "Soy sauce refill stopped.";
+                    }
+                }
+
+                UpdateCoreHud();
+                UpdateCoreHoverCursor();
+            }
+
+            return;
+        }
+
+        // Original legacy gameplay.
         float dt = (float)delta;
+
         UpdateArrivals();
         UpdateOrderAndPreparation(dt);
         UpdateHoverCursor();
@@ -127,8 +266,18 @@ public partial class MainView : Node2D
         UpdateStall();
     }
 
+
+
     public override void _UnhandledInput(InputEvent @event)
     {
+
+        if (_coreMode)
+        {
+            HandleCoreInput(@event);
+
+            return;
+        }
+
         if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
         {
             var click = (InputEventMouseButton)MakeInputLocal(@event);
@@ -168,6 +317,315 @@ public partial class MainView : Node2D
         }
     }
 
+    
+    private void HandleCoreInput(InputEvent @event)
+    {
+        if (_game == null)
+            return;
+
+        if (@event is not InputEventMouseButton mouse)
+            return;
+
+        if (mouse.ButtonIndex != MouseButton.Left)
+            return;
+
+        var stall = _game.Stall;
+
+        // Releasing the mouse stops refilling soy sauce.
+        if (!mouse.Pressed)
+        {
+            StopSoyRefill();
+            return;
+        }
+
+        if (!stall.CanPrepare)
+            return;
+
+        // Convert the mouse position into StallView coordinates.
+        Vector2 point = _stall.GetLocalMousePosition();
+
+        // Calamansi station.
+        if (((Rect2)StallView.CalamansiBinRect).HasPoint(point))
+        {
+            int before = stall.Calamansi.Quantity;
+
+            stall.PerformPrepTask(stall.SliceTask);
+
+            _coreStatus = stall.Calamansi.Quantity > before
+                ? "Calamansi sliced!"
+                : "Calamansi bowl full or no raw stock.";
+
+            return;
+        }
+
+        // Soy sauce station.
+        if (((Rect2)StallView.SoyBottleRect).HasPoint(point))
+        {
+            stall.PerformPrepTask(stall.RefillTask);
+
+            _isHoldingSoy = stall.RefillTask.IsRefilling;
+
+            _coreStatus = _isHoldingSoy
+                ? "Refilling soy sauce..."
+                : "Soy sauce container full.";
+
+            return;
+        }
+
+        // Steamer station.
+        if (((Rect2)StallView.SteamerRect).HasPoint(point))
+        {
+            HandleSteamerClick();
+
+            return;
+        }
+    }
+
+
+    private void CreateOpenStallButton()
+    {
+        _openStallButton = new Button
+        {
+            Text = "Open Stall",
+
+            Position = new Vector2(188, 43),
+
+            Size = new Vector2(104, 23),
+
+            Disabled = true,
+
+            FocusMode = Control.FocusModeEnum.None
+        };
+
+        _openStallButton.AddThemeFontSizeOverride(
+            "font_size", 10);
+
+        _openStallButton.Pressed += OnOpenStallPressed;
+
+        AddChild(_openStallButton);
+    }
+
+
+    private void OnOpenStallPressed()
+    {
+        if (_game == null)
+            return;
+
+        StopSoyRefill();
+
+        if (_game.DayManager.OpenStall())
+        {
+            _coreStatus = "The stall is now open!";
+
+            _openStallButton.Hide();
+
+            _controlsHint.Text = "Service phase";
+        }
+        else
+        {
+            _coreStatus =
+                "Finish preparing your supplies first.";
+        }
+
+        UpdateCoreHud();
+    }
+
+
+
+    private void StopSoyRefill()
+    {
+        if (_game == null || !_isHoldingSoy)
+            return;
+
+        _game.Stall.RefillTask.StopRefilling();
+
+        _isHoldingSoy = false;
+
+        _coreStatus = "Soy sauce refill stopped.";
+    }
+
+
+
+    private void HandleSteamerClick()
+    {
+        if (_game == null)
+            return;
+
+        var stall = _game.Stall;
+        var steamer = stall.Steamer;
+
+        if (steamer.PieceCount == 0)
+        {
+            stall.PerformPrepTask(stall.SteamTask);
+
+            _coreStatus = steamer.PieceCount > 0
+                ? "Steaming siomai..."
+                : "No raw siomai available.";
+
+            return;
+        }
+
+        if (steamer.State == CookingState.Overcooked)
+        {
+            if (stall.DiscardOvercookedSiomai())
+            {
+                _coreStatus =
+                    "Overcooked siomai discarded.";
+            }
+
+            return;
+        }
+
+        if (steamer.State == CookingState.Cooked)
+        {
+            _coreStatus = "Siomai is ready!";
+            return;
+        }
+
+        _coreStatus = "Siomai is still cooking...";
+    }
+
+
+
+    
+    private void UpdateCoreHud()
+    {
+        if (_game == null)
+            return;
+
+        var day = _game.DayManager;
+        var stall = _game.Stall;
+
+        string dayName = day.CurrentDay switch
+        {
+            1 => "Monday",
+            2 => "Tuesday",
+            3 => "Wednesday",
+            4 => "Thursday",
+            5 => "Friday",
+            _ => "Unknown"
+        };
+
+        _hud.Text =
+            $"{dayName} | Day {day.CurrentDay}/5 | " +
+            $"P{stall.Wallet.Balance:0} | " +
+            $"Rep: {day.Reputation}/100";
+
+        // Display the current phase and interaction feedback.
+        _interactionStatus.Text =
+            $"{day.CurrentPhase}: {_coreStatus}";
+
+        // Available raw supplies.
+        _orderLabel.Text =
+            $"Stock: {stall.Inventory.GetQuantity("RawSiomai")} S, " +
+            $"{stall.Inventory.GetQuantity("Calamansi")} C, " +
+            $"{stall.Inventory.GetQuantity("SoySauce")} Y";
+
+        string steamerStatus;
+
+        if (stall.Steamer.PieceCount == 0)
+        {
+            steamerStatus = "Empty";
+        }
+        else
+        {
+            
+            steamerStatus = stall.Steamer.State switch
+            {
+                CookingState.Raw =>
+                    $"Cook {Math.Max(0f,
+                        stall.Steamer.CookingTime -
+                        stall.Steamer.ElapsedTime):0.0}s",
+
+                CookingState.Cooked =>
+                    $"Ready {Math.Max(0f,
+                        stall.Steamer.OvercookTime -
+                        stall.Steamer.ElapsedTime):0.0}s",
+
+                CookingState.Overcooked => "Burnt",
+
+                _ => "Unknown"
+            };
+
+        }
+
+        if (day.CurrentPhase == DayPhase.Prep)
+        {
+            _prepLabel.Text =
+                $"S:{steamerStatus} " +
+                $"C:{stall.Calamansi.Quantity}/{stall.Calamansi.Capacity} " +
+                $"Y:{stall.SoySauce.Quantity}/{stall.SoySauce.Capacity}";
+        }
+        else
+        {
+            int seconds = (int)Math.Ceiling(
+                day.TimeRemaining);
+
+            _prepLabel.Text =
+                $"Time: {seconds / 60:00}:{seconds % 60:00}";
+        }
+
+        // Open Stall button state.
+        _openStallButton.Visible =
+            day.CurrentPhase == DayPhase.Prep &&
+            !day.IsGameOver;
+
+        _openStallButton.Disabled =
+            !stall.IsPrepComplete() ||
+            day.IsGameOver;
+
+
+        if (day.CurrentPhase == DayPhase.Prep)
+        {
+            string unfinished = "";
+
+            if (!stall.SliceTask.IsComplete())
+                unfinished += "Calamansi, ";
+
+            if (!stall.RefillTask.IsComplete())
+                unfinished += "Soy sauce, ";
+
+            if (!stall.SteamTask.IsComplete())
+                unfinished += "Siomai, ";
+
+            _openStallButton.TooltipText =
+                unfinished.Length == 0
+                    ? "Ready to open!"
+                    : "Finish: " +
+                    unfinished.TrimEnd(',', ' ');
+        }
+
+    }
+
+
+    private void UpdateCoreHoverCursor()
+    {
+        if (_game == null)
+            return;
+
+        Vector2 point = _stall.GetLocalMousePosition();
+
+        bool hovering =
+            _game.Stall.CanPrepare &&
+            (
+                ((Rect2)StallView.SteamerRect).HasPoint(point) ||
+                ((Rect2)StallView.CalamansiBinRect).HasPoint(point) ||
+                ((Rect2)StallView.SoyBottleRect).HasPoint(point)
+            );
+
+        if (hovering == _isHovering)
+            return;
+
+        _isHovering = hovering;
+
+        Input.SetDefaultCursorShape(
+            hovering
+                ? Input.CursorShape.PointingHand
+                : Input.CursorShape.Arrow);
+    }
+
+
+
     private void FillEmptySlots(bool force)
     {
         if (!force && !_autoRefill)
@@ -175,7 +633,7 @@ public partial class MainView : Node2D
 
         foreach (ServiceSlot slot in _slots)
         {
-            if (slot.State == CustomerState.Empty)
+            if (slot.State == SlotState.Empty)
                 SpawnCustomer(slot);
         }
     }
@@ -184,7 +642,7 @@ public partial class MainView : Node2D
     {
         foreach (ServiceSlot slot in _slots)
         {
-            if (slot.State == CustomerState.Empty)
+            if (slot.State == SlotState.Empty)
             {
                 SpawnCustomer(slot);
                 return;
@@ -194,7 +652,7 @@ public partial class MainView : Node2D
 
     private void SpawnCustomer(ServiceSlot slot)
     {
-        if (slot.State != CustomerState.Empty)
+        if (slot.State != SlotState.Empty)
             return;
 
         var customer = new CustomerView
@@ -209,7 +667,7 @@ public partial class MainView : Node2D
         customer.RanOutOfPatience += OnRanOutOfPatience;
 
         slot.Customer = customer;
-        slot.State = CustomerState.Arriving;
+        slot.State = SlotState.Arriving;
         slot.RequestedOrder = null;
         _people.AddChild(customer);
 
@@ -221,13 +679,13 @@ public partial class MainView : Node2D
     {
         foreach (ServiceSlot slot in _slots)
         {
-            if (slot.State != CustomerState.Arriving || slot.Customer is null)
+            if (slot.State != SlotState.Arriving || slot.Customer is null)
                 continue;
 
             if (slot.Customer.IsMoving)
                 continue;
 
-            slot.State = CustomerState.WaitingToOrder;
+            slot.State = SlotState.WaitingToOrder;
             UpdateHud();
         }
     }
@@ -240,8 +698,8 @@ public partial class MainView : Node2D
             if (_orderingTimer <= 0)
             {
                 ServiceSlot slot = _slots[orderingIndex];
-                if (slot.State == CustomerState.Ordering && slot.Customer is not null)
-                    slot.State = CustomerState.WaitingForFood;
+                if (slot.State == SlotState.Ordering && slot.Customer is not null)
+                    slot.State = SlotState.WaitingForFood;
 
                 _orderingSlotIndex = null;
                 UpdateInteractionHud();
@@ -254,7 +712,7 @@ public partial class MainView : Node2D
             if (_preparationTimer <= 0)
             {
                 ServiceSlot slot = _slots[preparingIndex];
-                if (slot.State == CustomerState.WaitingForFood && slot.RequestedOrder is OrderTicket order)
+                if (slot.State == SlotState.WaitingForFood && slot.RequestedOrder is OrderTicket order)
                 {
                     _preparedSlotIndex = preparingIndex;
                     _preparedOrder = order;
@@ -274,12 +732,12 @@ public partial class MainView : Node2D
     private void HandleCustomerClick(int slotIndex)
     {
         ServiceSlot slot = _slots[slotIndex];
-        if (slot.Customer is null || slot.State is CustomerState.Arriving or CustomerState.Leaving)
+        if (slot.Customer is null || slot.State is SlotState.Arriving or SlotState.Leaving)
             return;
 
         _selectedSlotIndex = slotIndex;
 
-        if (slot.State == CustomerState.WaitingToOrder)
+        if (slot.State == SlotState.WaitingToOrder)
         {
             if (_orderingSlotIndex is not null)
             {
@@ -291,7 +749,7 @@ public partial class MainView : Node2D
             return;
         }
 
-        if (slot.State == CustomerState.WaitingForFood && IsPreparedFor(slot))
+        if (slot.State == SlotState.WaitingForFood && IsPreparedFor(slot))
         {
             TryServePreparedOrder();
             return;
@@ -307,7 +765,7 @@ public partial class MainView : Node2D
 
         OrderTicket order = CreateOrder();
         slot.RequestedOrder = order;
-        slot.State = CustomerState.Ordering;
+        slot.State = SlotState.Ordering;
         slot.Customer.BeginPatience();
         _orderingSlotIndex = slot.Index;
         _orderingTimer = OrderRevealDuration;
@@ -347,7 +805,7 @@ public partial class MainView : Node2D
         }
 
         ServiceSlot slot = _slots[selectedIndex];
-        if (slot.State != CustomerState.WaitingForFood || slot.RequestedOrder is null)
+        if (slot.State != SlotState.WaitingForFood || slot.RequestedOrder is null)
         {
             _interactionStatus.Text = "That customer is not waiting for food.";
             return;
@@ -378,7 +836,7 @@ public partial class MainView : Node2D
         }
 
         ServiceSlot slot = _slots[preparedIndex];
-        if (slot.State != CustomerState.WaitingForFood || !IsPreparedFor(slot))
+        if (slot.State != SlotState.WaitingForFood || !IsPreparedFor(slot))
             return;
 
         ServeSlot(slot);
@@ -391,7 +849,7 @@ public partial class MainView : Node2D
             return;
 
         customer.RanOutOfPatience -= OnRanOutOfPatience;
-        slot.State = CustomerState.Leaving;
+        slot.State = SlotState.Leaving;
         customer.Leave(happy: true,
                        new Vector2(customer.Position.X - 30f, DepartureY),
                        new Vector2(DepartureExitX, DepartureY));
@@ -401,7 +859,7 @@ public partial class MainView : Node2D
         ClearSelectionFor(slot.Index);
         slot.Customer = null;
         slot.RequestedOrder = null;
-        slot.State = CustomerState.Empty;
+        slot.State = SlotState.Empty;
 
         // The departing customer is already on the separate foreground lane,
         // so the slot can immediately begin refilling from the background.
@@ -420,7 +878,7 @@ public partial class MainView : Node2D
 
         ServiceSlot slot = _slots[slotIndex];
         customer.RanOutOfPatience -= OnRanOutOfPatience;
-        slot.State = CustomerState.Leaving;
+        slot.State = SlotState.Leaving;
         customer.Leave(happy: false,
                        new Vector2(customer.Position.X - 30f, DepartureY),
                        new Vector2(DepartureExitX, DepartureY));
@@ -429,7 +887,7 @@ public partial class MainView : Node2D
         ClearSelectionFor(slotIndex);
         slot.Customer = null;
         slot.RequestedOrder = null;
-        slot.State = CustomerState.Empty;
+        slot.State = SlotState.Empty;
         _leftAngry++;
 
         if (_autoRefill)
@@ -482,7 +940,7 @@ public partial class MainView : Node2D
         for (int i = 0; i < _slots.Length; i++)
         {
             CustomerView? customer = _slots[i].Customer;
-            if (customer is not null && _slots[i].State is not CustomerState.Arriving and not CustomerState.Leaving
+            if (customer is not null && _slots[i].State is not SlotState.Arriving and not SlotState.Leaving
                 && customer.ContainsGlobalPoint(point))
                 return i;
         }
@@ -546,11 +1004,11 @@ public partial class MainView : Node2D
 
             switch (slot.State)
             {
-                case CustomerState.WaitingToOrder:
+                case SlotState.WaitingToOrder:
                     _interactionStatus.Text = $"Slot {selectedIndex + 1} is ready. Click again to take the order.";
                     _prepLabel.Text = "Prep: select an ordered customer";
                     break;
-                case CustomerState.WaitingForFood:
+                case SlotState.WaitingForFood:
                     _interactionStatus.Text = $"Slot {selectedIndex + 1} is waiting for food. Click the tray or press Space.";
                     _prepLabel.Text = "Prep: ready to start";
                     break;
@@ -614,11 +1072,11 @@ public partial class MainView : Node2D
     {
         StallView.CardStatus status = slot.State switch
         {
-            CustomerState.WaitingToOrder => StallView.CardStatus.WantsToOrder,
-            CustomerState.Ordering => StallView.CardStatus.Ordering,
-            CustomerState.WaitingForFood when _preparedSlotIndex == slot.Index => StallView.CardStatus.Ready,
-            CustomerState.WaitingForFood when _preparingSlotIndex == slot.Index => StallView.CardStatus.Preparing,
-            CustomerState.WaitingForFood => StallView.CardStatus.Waiting,
+            SlotState.WaitingToOrder => StallView.CardStatus.WantsToOrder,
+            SlotState.Ordering => StallView.CardStatus.Ordering,
+            SlotState.WaitingForFood when _preparedSlotIndex == slot.Index => StallView.CardStatus.Ready,
+            SlotState.WaitingForFood when _preparingSlotIndex == slot.Index => StallView.CardStatus.Preparing,
+            SlotState.WaitingForFood => StallView.CardStatus.Waiting,
             _ => StallView.CardStatus.None,
         };
 
@@ -629,5 +1087,14 @@ public partial class MainView : Node2D
                                        Soy: order.Kind is OrderKind.Soy or OrderKind.SoyAndChili,
                                        Calamansi: order.Kind == OrderKind.Calamansi,
                                        Chili: order.Kind == OrderKind.SoyAndChili);
+    }
+
+    public override void _ExitTree()
+    {
+        if (_game != null)
+        {
+            _game.DayManager.PhaseChanged -=
+                OnCorePhaseChanged;
+        }
     }
 }
