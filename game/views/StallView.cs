@@ -43,7 +43,8 @@ public partial class StallView : Node2D
         float SteamerElapsed,
         float CookingTime,
         float OvercookTime,
-        IReadOnlyList<CookingState> ReturnedSiomai,
+        IReadOnlyList<CookingState> TraySiomai,
+        int TrayCapacity,
         int CalamansiHalves,
         int CalamansiCapacity,
         int SoyServings,
@@ -290,8 +291,8 @@ public partial class StallView : Node2D
         }
         else
         {
-            // Core mode: only the siomai put back from plates.
-            DrawReturnedSiomai(_stations.ReturnedSiomai, cx, w - 6, backFoot, frontFoot, backCount, spacing);
+            // Core mode: exactly the siomai in the serving tray.
+            DrawTraySiomai(_stations.TraySiomai, cx, w - 6, backFoot, frontFoot, backCount, spacing);
         }
 
         Fill(x, faceTop, w, sideHeight, new Color(0.78f, 0.8f, 0.84f));
@@ -303,21 +304,23 @@ public partial class StallView : Node2D
         }
         else
         {
-            int count = _stations.ReturnedSiomai.Count;
-            DrawCentredText($"Returned siomai: {count}", x, w, bottom - 3,
-                count > 0 ? Ink : new Color(0.45f, 0.47f, 0.5f));
+            int count = _stations.TraySiomai.Count, capacity = _stations.TrayCapacity;
+            bool full = count >= capacity;
+            DrawCentredText(full ? $"Serving tray full: {count}/{capacity}" : $"Serving tray: {count}/{capacity}",
+                x, w, bottom - 3,
+                full ? new Color(0.75f, 0.2f, 0.12f) : count > 0 ? Ink : new Color(0.45f, 0.47f, 0.5f));
         }
     }
 
-    // At most this many returned siomai are drawn; the label gives the exact count.
-    private const int MaxTraySiomaiDrawn = 14;
+    // At most this many tray siomai are drawn (a full tray); the label gives the exact count.
+    private const int MaxTraySiomaiDrawn = 16;
 
     /// <summary>
-    /// Returned siomai in the tray, first back row then front row, each in
+    /// The serving tray's siomai, first back row then front row, each in
     /// its own cooking state. Up to 7 use the decorative tray's spacing;
     /// more squeeze closer together.
     /// </summary>
-    private void DrawReturnedSiomai(IReadOnlyList<CookingState> pieces, int cx, int innerWidth,
+    private void DrawTraySiomai(IReadOnlyList<CookingState> pieces, int cx, int innerWidth,
                                     int backFoot, int frontFoot, int backCapacity, int spacing)
     {
         int count = Mathf.Min(pieces.Count, MaxTraySiomaiDrawn);
@@ -611,13 +614,23 @@ public partial class StallView : Node2D
         (string text, Color colour, Color textColour) = look switch
         {
             SteamerLook.Cooking => ($"COOKING {secondsLeft} s", new Color(0.93f, 0.78f, 0.2f), Ink),
-            SteamerLook.Ready => ($"READY: {s.SteamerPieces}", new Color(0.4f, 0.72f, 0.36f), Ink),
+            SteamerLook.Ready => ("READY - Click to transfer", new Color(0.4f, 0.72f, 0.36f), Ink),
             SteamerLook.BurningSoon => ($"BURNING SOON {secondsLeft} s", new Color(0.95f, 0.55f, 0.15f), Ink),
             SteamerLook.Burnt => ("BURNT", new Color(0.8f, 0.18f, 0.12f), Colors.White),
             _ => ("EMPTY", new Color(0.55f, 0.55f, 0.55f), Colors.White),
         };
 
-        const int stripX = 8, stripY = 235, stripW = 104, stripH = 11;
+        // What a click on the steamer does now, under the bar.
+        string action = look switch
+        {
+            SteamerLook.Empty => "Click to steam",
+            SteamerLook.Cooking => $"{s.SteamerPieces} siomai cooking",
+            SteamerLook.Ready => $"{s.SteamerPieces} siomai ready",
+            SteamerLook.BurningSoon => "Click to transfer",
+            _ => "Click to throw away",
+        };
+
+        const int stripX = 6, stripY = 235, stripW = 108, stripH = 11;
         Fill(stripX, stripY, stripW, stripH, colour);
         DrawCentredText(text, stripX, stripW, stripY + 9, textColour);
 
@@ -626,6 +639,8 @@ public partial class StallView : Node2D
         int filled = Mathf.RoundToInt(stripW * bar);
         if (filled > 0)
             Fill(stripX, barY, filled, barH, colour);
+
+        DrawCentredText(action, stripX, stripW, barY + barH + 10, new Color(0.98f, 0.95f, 0.85f));
 
         // Calamansi: beside its bin. Soy sauce: under the bottle, at the right edge.
         var tagBack = new Color(0.25f, 0.15f, 0.08f, 0.85f);

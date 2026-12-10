@@ -408,16 +408,19 @@ public partial class MainView : Node2D
     
     /// <summary>
     /// Core-mode mouse controls.
+    /// Steamer, in Prep and Open, with either button: steam when empty, show
+    /// the time left while cooking, move a cooked batch to the serving tray,
+    /// or throw a burnt batch away.
     /// Prep: left- or right-click a station to prepare it (hold on the soy bottle).
     /// Open:
     ///   Left-click a customer: take their order, or select it.
-    ///   Left-click (or drag from) the steamer, tray, calamansi bin, soy bottle
+    ///   Left-click (or drag from) the serving tray, calamansi bin, soy bottle
     ///   or chili jar: add one to the selected plate (or the boat dropped on).
     ///   Left-click a boat: serve that plate to its customer.
     ///   Right-click a station: replenish it (hold on the soy bottle).
     ///   Right-click a boat: put the last condiment, then siomai, back.
     ///   Shift+right-click a boat: throw the whole plate away.
-    ///   Shift+right-click the steamer or tray: throw away a put-back siomai.
+    ///   Shift+right-click the serving tray: throw away its next siomai.
     /// </summary>
     private void HandleCoreInput(InputEvent @event)
     {
@@ -497,6 +500,14 @@ public partial class MainView : Node2D
             return;
         }
 
+        // The steamer does the same with either button: steam, show the
+        // time left, move a cooked batch to the tray or throw a burnt one away.
+        if (((Rect2)StallView.SteamerRect).HasPoint(point))
+        {
+            HandleSteamerClick();
+            return;
+        }
+
         Ingredient? ingredient = IngredientAt(point);
 
         if (left)
@@ -508,7 +519,7 @@ public partial class MainView : Node2D
 
         if (shift && ingredient == Ingredient.Siomai)
         {
-            DiscardReturnedSiomai();
+            DiscardTraySiomai();
             return;
         }
 
@@ -788,35 +799,60 @@ public partial class MainView : Node2D
         var stall = _game.Stall;
         var steamer = stall.Steamer;
 
+        // Empty: start a batch.
         if (steamer.PieceCount == 0)
         {
             stall.PerformPrepTask(stall.SteamTask);
 
             _coreStatus = steamer.PieceCount > 0
-                ? "Steaming siomai..."
+                ? $"Steaming {steamer.PieceCount} siomai..."
                 : "No raw siomai available.";
 
             return;
         }
 
-        if (steamer.State == CookingState.Overcooked)
+        switch (steamer.State)
         {
-            if (stall.DiscardOvercookedSiomai())
+            // Burnt: throw the batch away.
+            case CookingState.Overcooked:
+                if (stall.DiscardOvercookedSiomai())
+                    _coreStatus = "Threw away the burnt siomai.";
+                return;
+
+            // Ready: move as many as fit into the serving tray.
+            case CookingState.Cooked:
             {
-                _coreStatus =
-                    "Overcooked siomai discarded.";
+                int moved = stall.TransferCookedSiomaiToTray();
+
+                if (moved == 0)
+                {
+                    _coreStatus = stall.IsTrayFull
+                        ? $"The serving tray is full ({Stall.TrayCapacity}/{Stall.TrayCapacity}). Serve some siomai first."
+                        : "The siomai can't be moved right now.";
+                }
+                else if (steamer.PieceCount > 0)
+                {
+                    _coreStatus =
+                        $"Moved {moved} siomai. The tray is full; " +
+                        $"{steamer.PieceCount} stay in the steamer.";
+                }
+                else
+                {
+                    _coreStatus =
+                        $"Moved {moved} siomai to the serving tray " +
+                        $"({stall.TraySiomaiCount}/{Stall.TrayCapacity}).";
+                }
+
+                return;
             }
 
-            return;
+            // Cooking: say how long is left.
+            default:
+                int secondsLeft = (int)Math.Ceiling(
+                    Math.Max(0f, steamer.CookingTime - steamer.ElapsedTime));
+                _coreStatus = $"Still cooking: {secondsLeft} s left.";
+                return;
         }
-
-        if (steamer.State == CookingState.Cooked)
-        {
-            _coreStatus = "Siomai is ready!";
-            return;
-        }
-
-        _coreStatus = "Siomai is still cooking...";
     }
 
 
@@ -824,14 +860,14 @@ public partial class MainView : Node2D
     // Every change to a plate, the wallet or reputation goes through the
     // core (Stall and CustomerQueue); the view only picks the plate.
 
-    /// <summary>The ingredient a station gives, or null if the point is on none.</summary>
+    /// <summary>
+    /// The ingredient a station gives, or null if the point is on none.
+    /// Siomai come only from the serving tray, never straight from the steamer.
+    /// </summary>
     private static Ingredient? IngredientAt(Vector2 point)
     {
-        if (((Rect2)StallView.SteamerRect).HasPoint(point) ||
-            ((Rect2)StallView.TrayRect).HasPoint(point))
-        {
+        if (((Rect2)StallView.TrayRect).HasPoint(point))
             return Ingredient.Siomai;
-        }
 
         if (((Rect2)StallView.CalamansiBinRect).HasPoint(point))
             return Ingredient.Calamansi;
@@ -910,7 +946,7 @@ public partial class MainView : Node2D
 
         bool added = ingredient switch
         {
-            Ingredient.Siomai => stall.AddSiomaiToPlate(plate),
+            Ingredient.Siomai => stall.AddTraySiomaiToPlate(plate),
             Ingredient.Calamansi => stall.AddCalamansiToPlate(plate),
             Ingredient.SoySauce => stall.AddSoySauceToPlate(plate),
             _ => stall.AddChiliSauceToPlate(plate),
@@ -941,7 +977,7 @@ public partial class MainView : Node2D
         _coreStatus = ingredient switch
         {
             Ingredient.Siomai =>
-                "No siomai to take. Right-click the steamer to steam more.",
+                "The serving tray is empty. Click the steamer to steam or move siomai.",
             Ingredient.Calamansi =>
                 "No calamansi halves. Right-click the bin to slice more.",
             Ingredient.SoySauce when plate.HasSoySauce =>
@@ -1039,7 +1075,9 @@ public partial class MainView : Node2D
 
         _coreStatus = returned
             ? $"Put back {item}. Slot {slot.Index + 1} boat: {DescribePlate(plate)}"
-            : $"No room to put back {item}. Shift+right-click to discard the plate.";
+            : item == "siomai" && stall.IsTrayFull
+                ? $"The serving tray is full ({Stall.TrayCapacity}/{Stall.TrayCapacity}). Shift+right-click to discard the plate."
+                : $"No room to put back {item}. Shift+right-click to discard the plate.";
     }
 
     /// <summary>Throws away everything on the slot's plate (Stall.DiscardPlate).</summary>
@@ -1058,15 +1096,15 @@ public partial class MainView : Node2D
             _coreStatus = $"Threw away slot {slot.Index + 1}'s plate.";
     }
 
-    /// <summary>Throws away the next put-back siomai (used first otherwise).</summary>
-    private void DiscardReturnedSiomai()
+    /// <summary>Throws away the next siomai in the serving tray (the one used first).</summary>
+    private void DiscardTraySiomai()
     {
         if (_game == null)
             return;
 
-        _coreStatus = _game.Stall.DiscardReturnedSiomai(0)
-            ? "Threw away a put-back siomai."
-            : "No put-back siomai to throw away.";
+        _coreStatus = _game.Stall.DiscardTraySiomai(0)
+            ? "Threw away a siomai from the serving tray."
+            : "The serving tray is empty.";
     }
 
     private static bool IsEmpty(Plate plate) =>
@@ -1882,7 +1920,8 @@ public partial class MainView : Node2D
                 SteamerElapsed: steamer.ElapsedTime,
                 CookingTime: steamer.CookingTime,
                 OvercookTime: steamer.OvercookTime,
-                ReturnedSiomai: stall.ReturnedSiomai,
+                TraySiomai: stall.TraySiomai,
+                TrayCapacity: Stall.TrayCapacity,
                 CalamansiHalves: stall.Calamansi.Quantity,
                 CalamansiCapacity: stall.Calamansi.Capacity,
                 SoyServings: stall.SoySauce.Quantity,

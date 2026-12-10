@@ -9,6 +9,9 @@ public class Stall
 {
     public const decimal SiomaiPrice = 10m;
 
+    /// <summary>How many siomai the serving tray holds.</summary>
+    public const int TrayCapacity = 16;
+
     public Inventory Inventory { get; }
 
     public Wallet Wallet { get; }
@@ -91,7 +94,7 @@ public class Stall
             Inventory, SoySauce);
 
         SteamTask = new SteamSiomaiTask(
-            Inventory, Steamer);
+            Inventory, Steamer, () => _servingTray.Count);
 
         _prepTasks = new List<PrepTask>
         {
@@ -158,32 +161,77 @@ public class Stall
     }
 
 
+    /// <summary>
+    /// Adds one siomai to the plate: from the serving tray first, otherwise
+    /// straight from the steamer in whatever state it is in. The game uses
+    /// <see cref="AddTraySiomaiToPlate"/>, so siomai always pass through the
+    /// tray; this one also lets raw or burnt siomai reach a plate.
+    /// </summary>
     public bool AddSiomaiToPlate(Plate plate)
     {
         if (!CanAssemblePlates || plate.IsServed)
             return false;
 
-        // Siomai put back from a plate are used first.
-        if (_returnedSiomai.Count > 0)
-        {
-            CookingState returnedState =
-                _returnedSiomai.Dequeue();
-
-            plate.AddSiomai(returnedState);
-
-            _activePlates.Add(plate);
-
+        if (AddTraySiomaiToPlate(plate))
             return true;
-        }
 
         if (!Steamer.TryTake(out CookingState state))
-        return false;
+            return false;
 
         plate.AddSiomai(state);
 
         _activePlates.Add(plate);
 
         return true;
+    }
+
+    /// <summary>
+    /// Adds the next siomai in the serving tray to the plate, keeping its
+    /// cooking state. Never takes from the steamer.
+    /// </summary>
+    public bool AddTraySiomaiToPlate(Plate plate)
+    {
+        if (!CanAssemblePlates ||
+            plate.IsServed ||
+            _servingTray.Count == 0)
+        {
+            return false;
+        }
+
+        plate.AddSiomai(_servingTray.Dequeue());
+
+        _activePlates.Add(plate);
+
+        return true;
+    }
+
+    /// <summary>
+    /// Moves a cooked batch from the steamer to the serving tray, as many
+    /// pieces as the tray has room for (Prep and Open). Pieces in the tray
+    /// no longer cook, so they never overcook. Any that don't fit stay in
+    /// the steamer and keep cooking from where they were. Returns how many
+    /// moved: 0 if the batch isn't cooked, the steamer is empty or the
+    /// tray is full.
+    /// </summary>
+    public int TransferCookedSiomaiToTray()
+    {
+        if (!CanPrepare ||
+            Steamer.PieceCount == 0 ||
+            Steamer.State != CookingState.Cooked)
+        {
+            return 0;
+        }
+
+        int moved = 0;
+
+        while (TrayAvailableSpace > 0 &&
+               Steamer.TryTake(out CookingState state))
+        {
+            _servingTray.Enqueue(state);
+            moved++;
+        }
+
+        return moved;
     }
 
 
@@ -244,12 +292,12 @@ public class Stall
     // item goes back to where it came from, so nothing is duplicated.
 
     /// <summary>
-    /// Puts the last siomai on the plate back, keeping its cooking state.
-    /// It is the next one used by AddSiomaiToPlate.
+    /// Puts the last siomai on the plate back into the serving tray, keeping
+    /// its cooking state. Refused when the tray is full.
     /// </summary>
     public bool ReturnSiomaiFromPlate(Plate plate)
     {
-        if (!CanAssemblePlates)
+        if (!CanAssemblePlates || IsTrayFull)
             return false;
 
         if (!plate.TryRemoveSiomai(
@@ -259,7 +307,7 @@ public class Stall
             return false;
         }
 
-        _returnedSiomai.Enqueue(state);
+        _servingTray.Enqueue(state);
 
         return true;
     }
@@ -317,7 +365,7 @@ public class Stall
         SoySauce.Clear();
         Steamer.Clear();
 
-        _returnedSiomai.Clear();
+        _servingTray.Clear();
 
         foreach (Plate plate in _activePlates)
         {
@@ -327,34 +375,44 @@ public class Stall
         _activePlates.Clear();
     }
 
-    private readonly Queue<CookingState> _returnedSiomai
+    // ---------- Serving tray ----------
+    // Cooked batches moved from the steamer and siomai put back from plates,
+    // used in the order they arrived. Emptied by ResetPreparation.
+
+    private readonly Queue<CookingState> _servingTray
     = new();
 
-    public int ReturnedSiomaiCount =>
-    _returnedSiomai.Count;
+    public int TraySiomaiCount =>
+    _servingTray.Count;
 
-    public IReadOnlyList<CookingState> ReturnedSiomai =>
-    Array.AsReadOnly(_returnedSiomai.ToArray());
+    public int TrayAvailableSpace =>
+    TrayCapacity - _servingTray.Count;
 
-    public bool DiscardReturnedSiomai(int index)
+    public bool IsTrayFull =>
+    _servingTray.Count >= TrayCapacity;
+
+    public IReadOnlyList<CookingState> TraySiomai =>
+    Array.AsReadOnly(_servingTray.ToArray());
+
+    public bool DiscardTraySiomai(int index)
     {
         if (!CanAssemblePlates ||
             index < 0 ||
-            index >= _returnedSiomai.Count)
+            index >= _servingTray.Count)
         {
             return false;
         }
 
         CookingState[] pieces =
-            _returnedSiomai.ToArray();
+            _servingTray.ToArray();
 
-        _returnedSiomai.Clear();
+        _servingTray.Clear();
 
         for (int i = 0; i < pieces.Length; i++)
         {
             if (i != index)
             {
-                _returnedSiomai.Enqueue(pieces[i]);
+                _servingTray.Enqueue(pieces[i]);
             }
         }
 

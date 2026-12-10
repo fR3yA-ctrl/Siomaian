@@ -142,13 +142,18 @@ public class SteamSiomaiTask : PrepTask
     private readonly Inventory _inventory;
     private readonly Steamer _steamer;
 
+    // How many siomai wait in the serving tray (none if there is no tray).
+    private readonly Func<int> _traySiomaiCount;
+
     public SteamSiomaiTask(
         Inventory inventory,
-        Steamer steamer)
+        Steamer steamer,
+        Func<int>? traySiomaiCount = null)
         : base("Steam Siomai")
     {
         _inventory = inventory;
         _steamer = steamer;
+        _traySiomaiCount = traySiomaiCount ?? (() => 0);
     }
 
     public override void Perform()
@@ -177,10 +182,12 @@ public class SteamSiomaiTask : PrepTask
 
     public override bool IsComplete()
     {
-        // Nothing left to prepare.
+        // An empty steamer is fine once cooked siomai wait in the serving
+        // tray, or when there is nothing left to steam.
         if (_steamer.PieceCount == 0)
         {
-            return _inventory.GetQuantity("RawSiomai") == 0;
+            return _traySiomaiCount() > 0
+                || _inventory.GetQuantity("RawSiomai") == 0;
         }
 
         // Any properly cooked batch counts as prepared.

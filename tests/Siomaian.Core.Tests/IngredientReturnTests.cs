@@ -16,11 +16,11 @@ public class IngredientReturnTests
 
         Assert.True(stall.ReturnSiomaiFromPlate(plate));
         Assert.Equal(1, plate.SiomaiCount);
-        Assert.Equal(1, stall.ReturnedSiomaiCount);
+        Assert.Equal(1, stall.TraySiomaiCount);
 
         // The next siomai comes from the returned one, not the steamer.
         stall.AddSiomaiToPlate(new Plate());
-        Assert.Equal(0, stall.ReturnedSiomaiCount);
+        Assert.Equal(0, stall.TraySiomaiCount);
         Assert.Equal(2, stall.Steamer.PieceCount);
     }
 
@@ -63,7 +63,7 @@ public class IngredientReturnTests
         TestStalls.OpenDay(stall);
 
         Assert.False(stall.ReturnSiomaiFromPlate(new Plate()));
-        Assert.Equal(0, stall.ReturnedSiomaiCount);
+        Assert.Equal(0, stall.TraySiomaiCount);
     }
 
     [Fact]
@@ -76,7 +76,7 @@ public class IngredientReturnTests
 
         day.NextDay();
 
-        Assert.Equal(0, stall.ReturnedSiomaiCount);
+        Assert.Equal(0, stall.TraySiomaiCount);
     }
 
     // ---------- Calamansi ----------
@@ -179,7 +179,7 @@ public class IngredientReturnTests
     // ---------- Throwing things away ----------
 
     [Fact]
-    public void DiscardReturnedSiomai_RemovesOnlyTheChosenOne_InOrder()
+    public void DiscardTraySiomai_RemovesOnlyTheChosenOne_InOrder()
     {
         // Return a cooked one, then an overcooked one. Throw away the first.
         Stall stall = TestStalls.Create();
@@ -189,24 +189,24 @@ public class IngredientReturnTests
         Plate overcooked = TestStalls.BuildPlate(stall, 1, 0, false, false);
         stall.ReturnSiomaiFromPlate(cooked);
         stall.ReturnSiomaiFromPlate(overcooked);
-        Assert.Equal(new[] { CookingState.Cooked, CookingState.Overcooked }, stall.ReturnedSiomai);
+        Assert.Equal(new[] { CookingState.Cooked, CookingState.Overcooked }, stall.TraySiomai);
 
-        Assert.True(stall.DiscardReturnedSiomai(0));
+        Assert.True(stall.DiscardTraySiomai(0));
 
-        Assert.Equal(new[] { CookingState.Overcooked }, stall.ReturnedSiomai);
+        Assert.Equal(new[] { CookingState.Overcooked }, stall.TraySiomai);
     }
 
     [Fact]
-    public void DiscardReturnedSiomai_CanThrowAwayAnOvercookedOne()
+    public void DiscardTraySiomai_CanThrowAwayAnOvercookedOne()
     {
         Stall stall = TestStalls.Create();
         TestStalls.OpenDay(stall);
         stall.Update(35f);   // 45 s in the steamer: overcooked
         stall.ReturnSiomaiFromPlate(TestStalls.BuildPlate(stall, 1, 0, false, false));
 
-        Assert.True(stall.DiscardReturnedSiomai(0));
+        Assert.True(stall.DiscardTraySiomai(0));
 
-        Assert.Equal(0, stall.ReturnedSiomaiCount);
+        Assert.Equal(0, stall.TraySiomaiCount);
         Plate next = TestStalls.BuildPlate(stall, 1, 0, false, false);
         Assert.Equal(2, stall.Steamer.PieceCount);   // came from the steamer
         Assert.Single(next.Siomai);
@@ -215,26 +215,26 @@ public class IngredientReturnTests
     [Theory]
     [InlineData(-1)]
     [InlineData(1)]
-    public void DiscardReturnedSiomai_WithABadIndex_Fails(int index)
+    public void DiscardTraySiomai_WithABadIndex_Fails(int index)
     {
         Stall stall = TestStalls.Create();
         TestStalls.OpenDay(stall);
         stall.ReturnSiomaiFromPlate(TestStalls.BuildPlate(stall, 1, 0, false, false));
 
-        Assert.False(stall.DiscardReturnedSiomai(index));
-        Assert.Equal(1, stall.ReturnedSiomaiCount);
+        Assert.False(stall.DiscardTraySiomai(index));
+        Assert.Equal(1, stall.TraySiomaiCount);
     }
 
     [Fact]
-    public void DiscardReturnedSiomai_AfterClose_IsRefused()
+    public void DiscardTraySiomai_AfterClose_IsRefused()
     {
         Stall stall = TestStalls.Create();
         DayManager day = TestStalls.OpenDay(stall);
         stall.ReturnSiomaiFromPlate(TestStalls.BuildPlate(stall, 1, 0, false, false));
         TestStalls.RunOutTheClock(day);
 
-        Assert.False(stall.DiscardReturnedSiomai(0));
-        Assert.Equal(1, stall.ReturnedSiomaiCount);
+        Assert.False(stall.DiscardTraySiomai(0));
+        Assert.Equal(1, stall.TraySiomaiCount);
     }
 
     [Fact]
@@ -251,7 +251,7 @@ public class IngredientReturnTests
         Assert.False(plate.HasSoySauce);
         Assert.False(plate.HasChiliSauce);
         Assert.Equal(2, stall.Steamer.PieceCount);
-        Assert.Equal(0, stall.ReturnedSiomaiCount);
+        Assert.Equal(0, stall.TraySiomaiCount);
         Assert.Equal(7, stall.Calamansi.Quantity);
         Assert.Equal(9, stall.SoySauce.Quantity);
     }
@@ -303,7 +303,7 @@ public class IngredientReturnTests
         stall.ReturnSiomaiFromPlate(oldPlate);
 
         Assert.Equal(7, stall.Calamansi.Quantity);
-        Assert.Equal(0, stall.ReturnedSiomaiCount);
+        Assert.Equal(0, stall.TraySiomaiCount);
     }
 
     [Fact]
@@ -374,7 +374,7 @@ public class IngredientReturnTests
         Assert.False(stall.ReturnChiliSauceFromPlate(plate));
 
         Assert.Equal(2, plate.SiomaiCount);
-        Assert.Equal(0, stall.ReturnedSiomaiCount);
+        Assert.Equal(0, stall.TraySiomaiCount);
         Assert.Equal(7, stall.Calamansi.Quantity);
         Assert.Equal(9, stall.SoySauce.Quantity);
     }

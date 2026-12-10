@@ -81,8 +81,9 @@ public class WeekScenarioTests
         stall.PerformPrepTask(stall.SteamTask);
         Assert.Equal(Steamer.DefaultCapacity, stall.Steamer.PieceCount);
 
-        // Soy sauce fills in 5 s; the siomai cook in 8.
+        // Soy sauce fills in 5 s; the siomai cook in 8, then go to the tray.
         day.Update(Steamer.DefaultCookingTime, pendingCustomers: 0);
+        Assert.Equal(Steamer.DefaultCapacity, stall.TransferCookedSiomaiToTray());
 
         Assert.True(stall.IsPrepComplete());
     }
@@ -96,16 +97,18 @@ public class WeekScenarioTests
         Plate plate = new Plate();
         for (int i = 0; i < SiomaiPerOrder; i++)
         {
-            // When the steamer runs out, steam the next batch while the customer waits.
-            if (stall.Steamer.PieceCount == 0)
+            // When the tray runs out, steam the next batch while the customer
+            // waits, then move it to the tray.
+            if (stall.TraySiomaiCount == 0)
             {
                 stall.PerformPrepTask(stall.SteamTask);
                 // Same order as the game: the queue first, then the day.
                 queue.Update(Steamer.DefaultCookingTime);
                 day.Update(Steamer.DefaultCookingTime, pendingCustomers: queue.Count);
+                Assert.Equal(Steamer.DefaultCapacity, stall.TransferCookedSiomaiToTray());
             }
 
-            Assert.True(stall.AddSiomaiToPlate(plate));
+            Assert.True(stall.AddTraySiomaiToPlate(plate));
         }
         Assert.True(stall.AddCalamansiToPlate(plate));
         Assert.True(stall.AddSoySauceToPlate(plate));
