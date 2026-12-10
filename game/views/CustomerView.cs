@@ -95,6 +95,39 @@ public partial class CustomerView : Node2D
         _barBack.Visible = true;
     }
 
+
+    public void ShowMeter(int percentage)
+    {
+        if (_isLeaving)
+            return;
+
+        _barBack.Visible = true;
+
+        float ratio = Mathf.Clamp(
+            percentage / 100f,
+            0f,
+            1f);
+
+        SetBarRatio(ratio);
+    }
+
+    public void HideMeter()
+    {
+        _barBack.Visible = false;
+    }
+
+    private void SetBarRatio(float ratio)
+    {
+        _barFill.Size = new Vector2(
+            Mathf.Round(BarWidth * ratio), 2);
+
+        _barFill.Color = ratio > 0.5f
+            ? new Color(0.35f, 0.8f, 0.35f)
+            : ratio > 0.25f
+                ? new Color(0.95f, 0.8f, 0.25f)
+                : new Color(0.9f, 0.3f, 0.25f);
+    }
+
     /// <summary>Shows a reaction without starting the departure path yet.</summary>
     public void React(bool happy)
     {
@@ -182,18 +215,19 @@ public partial class CustomerView : Node2D
         _barBack.Position = new Vector2(-(BarWidth + 2) / 2 / scale, -FrameHeight - 7 / scale);
     }
 
+    
+    
+    
     private void DrainPatience(float dt)
     {
         if (!_hasAcceptedOrder || _isLeaving)
             return;
 
         _patience = Mathf.Max(0, _patience - dt);
+
         float ratio = _patience / _maxPatience;
 
-        _barFill.Size = new Vector2(Mathf.Round(BarWidth * ratio), 2);
-        _barFill.Color = ratio > 0.5f ? new Color(0.35f, 0.8f, 0.35f)
-                       : ratio > 0.25f ? new Color(0.95f, 0.8f, 0.25f)
-                       : new Color(0.9f, 0.3f, 0.25f);
+        SetBarRatio(ratio);
 
         if (_patience <= 0)
             RanOutOfPatience?.Invoke(this);
