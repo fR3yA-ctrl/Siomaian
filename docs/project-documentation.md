@@ -1,6 +1,7 @@
 # Siomaian — Project Documentation
 
 **CIS 2103 Object-Oriented Programming — Final Project**
+**Freya Louise Hermosilla · Kurt Michael Florentino · Jhonne Reinz Jarito**
 A cozy 2D pixel-art game about running a siomai stall in front of a college.
 Each school day you prep the stall, open it, serve customers and get to know
 your regulars. Survive one week (Monday to Friday) by keeping your reputation
@@ -9,7 +10,7 @@ above 0 and paying the ₱1,000 rent on Friday.
 | Built with | Version | Role |
 |---|---|---|
 | C# / .NET SDK | 10.0 | Game logic (`Siomaian.Core`) and unit tests |
-| Godot Engine (.NET build) | 4.x | Window, scenes, sprites, input, rendering |
+| Godot Engine (.NET / C#) | 4.7.2 | Window, scenes, sprites, input, rendering |
 | xUnit | 2.9 | Automated tests for the logic layer |
 
 | ![](screenshots/runtime/01_main_menu.png) | ![](screenshots/runtime/05_prep_phase_empty_stations.png) |
@@ -21,7 +22,7 @@ above 0 and paying the ₱1,000 rent on Friday.
 The repository is split into two C# projects with a strict rule: **all game
 rules live in `Siomaian.Core`, which never references Godot.**
 
-* `src/Siomaian.Core/` — 22 plain C# classes (customers, stall, days, saving).
+* `src/Siomaian.Core/` — 20 plain C# files holding 39 types (customers, stall, days, saving).
   Because it has no engine dependency, it builds and runs its 416 automated
   tests anywhere, including GitHub Actions CI on Linux.
 * `game/` — the Godot project. Its ten view scripts (`game/views/`) only draw
@@ -30,8 +31,9 @@ rules live in `Siomaian.Core`, which never references Godot.**
 
 The Core sources are compiled *into* the game assembly
 (`game/Siomaian.csproj` uses a `<Compile Include="..\src\Siomaian.Core\**">`
-link instead of shipping a separate DLL, because Windows Smart App Control
-blocks unsigned DLLs in exported games).
+link instead of shipping a separate DLL). Note that Windows Smart App Control
+on our development laptop blocks the standalone exported build, so on that
+machine the game runs through the Godot editor instead.
 
 The pattern throughout is: **the display asks, the logic decides, the display
 shows.** Example — serving a customer: `MainView.ServeCoreSlot` only forwards
@@ -96,11 +98,11 @@ and cannot be lost).
 
 | ![](screenshots/runtime/23_daily_summary_monday.png) | ![](screenshots/runtime/28_victory_week_summary.png) |
 |---|---|
-| End-of-day summary (autosaved) | Friday victory — rent paid, week totals |
+| End-of-day summary (autosaved) | Friday victory — rent paid, week totals *(staged runtime test — reached with an edited save, not a complete five-day playthrough)* |
 
 | ![](screenshots/runtime/29_defeat_rent.png) | ![](screenshots/runtime/30_defeat_reputation.png) |
 |---|---|
-| Defeat — rent unpaid | Defeat — reputation ran out |
+| Defeat — rent unpaid *(staged runtime test, not a complete five-day playthrough)* | Defeat — reputation ran out *(staged runtime test, not a complete five-day playthrough)* |
 
 **Controls.** *Prep:* click/hold the stations (hold the soy bottle to pour).
 *Service:* left-click customer = take order · drag/click tray and condiments =
@@ -113,7 +115,10 @@ Shift+right-click boat = discard plate · **Esc** = pause menu.
   `[InlineData]` rows) across 21 xUnit classes in `tests/Siomaian.Core.Tests`,
   from single classes (wallet, steamer, plates) to a full-week integration
   scenario proving the rent math ends in a win.
-* GitHub Actions runs `dotnet test` on every push and pull request.
+* GitHub Actions (`.github/workflows/tests.yml`) runs `dotnet test
+  tests/Siomaian.Core.Tests` on Ubuntu for every pull request and every push
+  to `main` — the tests run in CI because Smart App Control blocks locally
+  built test DLLs on the development laptop.
 * A scripted runtime smoke test drove the real game (menu → prep → service →
   summary → endings); all checks passed and produced the 31 screenshots in
   `docs/screenshots/runtime/` with their step-by-step log.
