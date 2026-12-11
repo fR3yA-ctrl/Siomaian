@@ -22,4 +22,13 @@ The pitch above is kept exactly as approved. Any change to scope, features or to
 | Date | Change | Reason | Approved by instructor? |
 |---|---|---|---|
 | 2026-11-23 | .NET 8 → **.NET 10** (tool version only, no scope change) | .NET 8 reached end of support on 2026-11-10; Godot 4.7 supports .NET 8 or later | To mention at the design check |
-| | *Scope changes from the approval, if any* | | |
+| Not recorded | **Supplier shop added**: raw siomai, calamansi and soy sauce are bought during Prep with the wallet's money | Gives the money a use between days and makes running out of stock the player's responsibility | Not recorded |
+| Not recorded | **Serving tray added** (16 pieces) between the steamer and the plates; siomai in the tray don't burn | Lets the player cook ahead and serve several customers from one batch | Not recorded |
+| Not recorded | **Three service slots**: at most three customers at the counter, each with an order card and a paper boat | Keeps the counter readable at 480 × 270 | Not recorded |
+| Not recorded | **Main menu, How to Play and pause menu** added, with Continue and Return to Main Menu | Needed to start, resume and leave a saved game | Not recorded |
+| Not recorded | **Drag-and-drop order building with animations** (a nice-to-have) was done | Clearer feedback when moving ingredients | Not recorded |
+| Not recorded | **Interfaces** (`ICookable`, `ISaveable`) **not used**: cooking state is the `CookingState` enumeration, and saving is done by `GameCheckpoint` | One save class was simpler than an interface on every saved class | Not recorded |
+| Not recorded | **Custom exceptions** (`OutOfStockException`, `InsufficientFundsException`) **not used**: running out returns `false` or a `PurchaseResult`, and unpaid rent ends the game through `GameResult.LostRent` | Running out is normal play, not an error | Not recorded |
+| Not recorded | **`DialogueManager` and `SaveManager` not used**: each `Regular` holds its own lines; saving is split into `GameCheckpoint`, `CheckpointFile` and `SaveStore` | Smaller classes with one job each | Not recorded |
+| Not recorded | **Customer art is a placeholder sprite** (tinted per customer); food sprites are exported from full-size images by scripts in `art-source/` | Time; gameplay was finished first, as planned in the pitch's fallback | Not recorded |
+| Not recorded | **Not done** (nice-to-haves): more weeks, more menu items, stall upgrades, weather, branching dialogue, music and sound effects | Time | Not applicable |
