@@ -1,27 +1,119 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dfprg3mjisx0m"]
 
-[ext_resource type="Script" path="res://views/MainView.cs" id="1_main"]
-[ext_resource type="Texture2D" path="res://assets/sprites/customers/placeholder_customer.png" id="2_cust"]
+[ext_resource type="Script" uid="uid://c3t58ldqsujh8" path="res://views/MainView.cs" id="1_main"]
+[ext_resource type="Texture2D" uid="uid://ccqyufxg78yp6" path="res://assets/sprites/customers/placeholder_customer.png" id="2_cust"]
+[ext_resource type="Script" uid="uid://dqscmx2cxu3l" path="res://views/StallView.cs" id="3_stall"]
 
-[node name="Main" type="Node2D"]
+[node name="Main" type="Node2D" unique_id=43325678]
 script = ExtResource("1_main")
+CustomerTexture = ExtResource("2_cust")
 
-[node name="StatusLabel" type="Label" parent="."]
+[node name="Street" type="Node2D" parent="." unique_id=1756935822]
+
+[node name="Sky" type="ColorRect" parent="Street" unique_id=691442233]
+offset_right = 480.0
+offset_bottom = 116.0
+mouse_filter = 2
+color = Color(0.62, 0.79, 0.9, 1)
+[node name="College" type="ColorRect" parent="Street" unique_id=2074076426]
+offset_left = 30.0
+offset_top = 30.0
+offset_right = 450.0
+offset_bottom = 96.0
+mouse_filter = 2
+color = Color(0.86, 0.79, 0.64, 1)
+[node name="CollegeRoof" type="ColorRect" parent="Street" unique_id=574659780]
+offset_left = 24.0
+offset_top = 26.0
+offset_right = 456.0
+offset_bottom = 32.0
+mouse_filter = 2
+color = Color(0.55, 0.3, 0.25, 1)
+[node name="WindowsLeft" type="ColorRect" parent="Street" unique_id=857353818]
+offset_left = 50.0
+offset_top = 44.0
+offset_right = 190.0
+offset_bottom = 58.0
+mouse_filter = 2
+color = Color(0.45, 0.58, 0.68, 1)
+[node name="WindowsRight" type="ColorRect" parent="Street" unique_id=851129296]
+offset_left = 290.0
+offset_top = 44.0
+offset_right = 430.0
+offset_bottom = 58.0
+mouse_filter = 2
+color = Color(0.45, 0.58, 0.68, 1)
+[node name="Gate" type="ColorRect" parent="Street" unique_id=1673416937]
+offset_left = 205.0
+offset_top = 62.0
+offset_right = 275.0
+offset_bottom = 96.0
+mouse_filter = 2
+color = Color(0.32, 0.27, 0.24, 1)
+[node name="Pavement" type="ColorRect" parent="Street" unique_id=1129615682]
+offset_top = 96.0
+offset_right = 480.0
+offset_bottom = 116.0
+mouse_filter = 2
+color = Color(0.6, 0.6, 0.57, 1)
+[node name="PavementEdge" type="ColorRect" parent="Street" unique_id=614474757]
+offset_top = 96.0
+offset_right = 480.0
+offset_bottom = 98.0
+mouse_filter = 2
+color = Color(0.48, 0.48, 0.45, 1)
+[node name="People" type="Node2D" parent="." unique_id=61090535]
+y_sort_enabled = true
+
+[node name="Stall" type="Node2D" parent="." unique_id=1817246819]
+script = ExtResource("3_stall")
+
+[node name="Hud" type="Label" parent="." unique_id=2106339685]
 offset_left = 8.0
-offset_top = 8.0
+offset_top = 1.0
+offset_right = 280.0
+offset_bottom = 13.0
+theme_override_colors/font_color = Color(1, 0.96, 0.88, 1)
+theme_override_font_sizes/font_size = 8
+text = "..."
+[node name="ControlsHint" type="Label" parent="." unique_id=1203948571]
+offset_left = 236.0
+offset_top = 1.0
 offset_right = 472.0
-offset_bottom = 120.0
-text = "Loading..."
-autowrap_mode = 2
+offset_bottom = 13.0
+theme_override_colors/font_color = Color(1, 0.96, 0.88, 1)
+theme_override_font_sizes/font_size = 8
+text = "Space prep   Enter serve   N add   A auto"
+horizontal_alignment = 2
 
-[node name="CustomerIdle" type="Sprite2D" parent="."]
-position = Vector2(200, 190)
-texture = ExtResource("2_cust")
-hframes = 2
-frame = 0
-
-[node name="CustomerHappy" type="Sprite2D" parent="."]
-position = Vector2(280, 190)
-texture = ExtResource("2_cust")
-hframes = 2
-frame = 1
+[node name="InteractionPanel" type="ColorRect" parent="." unique_id=952409432]
+offset_top = 17.0
+offset_right = 480.0
+offset_bottom = 39.0
+mouse_filter = 2
+color = Color(0.12, 0.12, 0.16, 1)
+[node name="InteractionStatus" type="Label" parent="." unique_id=120900084]
+offset_left = 8.0
+offset_top = 17.0
+offset_right = 472.0
+offset_bottom = 28.0
+theme_override_colors/font_color = Color(0.98, 0.9, 0.72, 1)
+theme_override_font_sizes/font_size = 9
+text = "Waiting for the next customer..."
+[node name="OrderLabel" type="Label" parent="." unique_id=995460874]
+offset_left = 8.0
+offset_top = 27.0
+offset_right = 280.0
+offset_bottom = 38.0
+theme_override_colors/font_color = Color(0.96, 0.96, 0.9, 1)
+theme_override_font_sizes/font_size = 9
+text = "Order: --"
+[node name="PrepLabel" type="Label" parent="." unique_id=461169952]
+offset_left = 286.0
+offset_top = 27.0
+offset_right = 472.0
+offset_bottom = 38.0
+theme_override_colors/font_color = Color(0.96, 0.96, 0.9, 1)
+theme_override_font_sizes/font_size = 9
+text = "Prep: idle"
+horizontal_alignment = 2
