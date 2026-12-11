@@ -92,6 +92,7 @@ smoke test log) are listed. Add other play sessions here.
 | Customers behind panels | Customers can still be seen behind the open panels. |
 | Day-end panel height | The day-end panel is tall. |
 | Steamer label during transfer | The steamer shows EMPTY while its siomai are still flying to the tray. |
+| Standalone Windows export blocked by Smart App Control | On the development laptop, the exported `Siomaian.exe` fails with ".NET: Failed to get GodotPlugins initialization function pointer". Windows' Code Integrity log (events 3033, 3077, 3118) shows Smart App Control blocking the unsigned `Siomaian.dll`. Debug and embedded-DLL exports are blocked too. The export itself was generated successfully from a clean clone of `6c7b26f`, but it has not been launched successfully on any machine. The game runs through the signed Godot runtime instead: `Godot_v4.7.2-stable_mono_win64.exe --path <repository>\game`, verified on 2026-12-11 (main menu shown, save loaded). |
 | `SetupCheck` | `src/Siomaian.Core/SetupCheck.cs` and its test are leftovers from setup, marked temporary in their own comments. |
 
 ## Known bugs

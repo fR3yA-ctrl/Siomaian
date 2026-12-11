@@ -265,6 +265,35 @@ Export from a clean clone: the preset exports all resources,
 so local files that are not committed (such as sprite drafts)
 would be packed into the build.
 
+**Smart App Control limitation.** On the development laptop,
+which has Windows Smart App Control turned on, the exported
+`Siomaian.exe` does not start. It fails with ".NET: Failed to
+get GodotPlugins initialization function pointer". Windows'
+Code Integrity log shows that Smart App Control blocks the
+game's own unsigned `Siomaian.dll`. Every Godot C# game ships
+this DLL, and the official export templates are not code-signed.
+Debug exports and exports with the DLLs embedded are blocked
+the same way.
+
+The standalone export of commit `6c7b26f` was generated
+successfully from a clean clone, but it has **not** been
+launched successfully on any machine yet, including one
+without Smart App Control.
+
+To run the game on a PC with Smart App Control, launch it
+through the official, signed Godot runtime instead. This
+opens the game window directly, without the editor, and was
+verified on the development laptop:
+
+```bat
+C:\Tools\Godot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64.exe --path C:\Dev\Siomaian\game
+```
+
+Change the two paths to where Godot and the repository are
+on your PC. Build the project once first (open it in Godot,
+or run `dotnet build game/Siomaian.sln`). Pressing **F5** in
+the Godot editor works too.
+
 Exported builds should be distributed through
 GitHub Releases rather than committed to the repository.
 
