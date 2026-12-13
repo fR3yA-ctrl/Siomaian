@@ -11,13 +11,11 @@ see the **Actions** tab or the check mark next to each commit.
 They don't run on the main development laptop because Windows Smart App
 Control blocks locally built test files.
 
-**Latest GitHub Actions result:** 416 passed, 0 failed, 0 skipped, on `main`
-at commit `3e32a64` (the merge of pull request #4).
-
-The submission cleanup then removed one leftover setup test
-(`SetupCheckTests`), so the suite now has **415** test cases (300 `[Fact]` and
-115 `[InlineData]` rows of 32 `[Theory]` tests). Update this line with the first
-GitHub Actions run that includes the cleanup.
+**Latest GitHub Actions result:** 415 passed, 0 failed, 0 skipped, on
+2026-12-13 for pull request #5 at commit `fa284ac` (the submission cleanup).
+The suite has 415 test cases: 300 `[Fact]` tests and 115 `[InlineData]` rows of
+32 `[Theory]` tests. The previous run, on `main` at commit `3e32a64`, had 416;
+the cleanup removed one leftover setup test (`SetupCheckTests`).
 
 | Test file | What it covers |
 |---|---|
