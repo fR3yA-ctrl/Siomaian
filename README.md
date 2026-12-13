@@ -1,381 +1,279 @@
-
 # Siomaian
 
-Siomaian is a cozy 2D pixel-art game about running a
-Filipino siomai stall in front of a college.
+[![Tests](https://github.com/fR3yA-ctrl/Siomaian/actions/workflows/tests.yml/badge.svg)](https://github.com/fR3yA-ctrl/Siomaian/actions/workflows/tests.yml)
 
-Prepare ingredients, serve customers, manage supplies,
-and build friendships with regulars. Keep the business
-running from Monday to Friday while maintaining your
-reputation and earning enough to pay the ₱1,000 rent.
+Siomaian is a cozy 2D pixel-art game about running a Filipino siomai stall in
+front of a college. Prepare the stall, serve customers before they lose
+patience, restock your supplies and befriend three regulars. Keep your
+reputation up from Monday to Friday and earn enough to pay the ₱1,000 rent.
 
-Developed as a final project for
-**CIS 2103: Object-Oriented Programming**.
+Final project for **CIS 2103: Object-Oriented Programming**, University of San
+Carlos.
 
-## Features
+| ![Main menu](docs/screenshots/runtime/01_main_menu.png) | ![Preparing the stall](docs/screenshots/runtime/05_prep_phase_empty_stations.png) |
+|---|---|
+| Main menu | Monday's preparation |
+| ![Serving an order](docs/screenshots/runtime/19_plate_assembled.png) | ![End-of-day summary](docs/screenshots/runtime/23_daily_summary_monday.png) |
+| A plate built to match the order | End-of-day summary and autosave |
 
-- Interactive ingredient preparation and timed cooking.
-- Serving tray and ingredient inventory management.
-- Click-based and drag-and-drop order assembly.
-- Three customer types with different orders and patience.
-- Three recurring regulars with friendship progression.
-- Customer reactions, payments, tips and reputation.
-- Supplier shop and resource management.
-- Five-day progression with increasing customer frequency.
-- Daily summaries and weekly performance statistics.
-- Victory and defeat conditions.
-- Automatic JSON saving and loading.
-- Main menu, tutorial and pause system.
+## Contents
 
-## Development Team
+- [How to play](#how-to-play)
+- [Requirements](#requirements)
+- [Running the game](#running-the-game)
+- [Controls](#controls)
+- [Building and testing](#building-and-testing)
+- [Project structure](#project-structure)
+- [Architecture and OOP](#architecture-and-oop)
+- [Saving](#saving)
+- [Known limitations](#known-limitations)
+- [Troubleshooting](#troubleshooting)
+- [Documentation](#documentation)
+- [Team, credits and AI usage](#team-credits-and-ai-usage)
+- [Development workflow](#development-workflow)
 
-- Freya Louise D. Hermosilla
-- Jhonne Reinz Jarito
-- Kurt Michael Florentino
+## How to play
 
-BS Computer Science  
-University of San Carlos  
-CIS 2103: Object-Oriented Programming
+**Goal:** survive one school week. You win if you still have reputation on
+Friday evening and can pay the ₱1,000 rent. You lose if your reputation drops
+to 0, or if you can't pay the rent. Monday is a tutorial day that can't be lost.
 
-## Built With
+Each day has three phases:
 
-| Tool | Version | Purpose |
-|---|---|---|
-| C# | 14 | Object-oriented programming language |
-| .NET SDK | 10.0 | C# compilation and runtime |
-| Godot Engine (.NET) | 4.7.2 | Game engine, rendering and input |
-| xUnit | 2.9 | Automated gameplay logic tests |
-| Git and GitHub | | Version control and collaboration |
-| GitHub Actions | | Automated testing |
+1. **Prep.** Buy supplies from the supplier if you need them. Then steam the
+   siomai (8 at a time, cooked after 8 s and burnt after 45 s) and move them to
+   the 16-piece serving tray, slice calamansi and refill the soy sauce. The
+   stall opens only when every station is ready.
+2. **Service (3 minutes).** Up to three customers stand at the counter. Click a
+   customer to take their order, build it in their paper boat from the tray and
+   the condiment stations, then click the boat to serve it. A correct,
+   well-cooked plate earns money and reputation, plus a ₱5 tip when served
+   quickly. Wrong or badly cooked plates and customers who wait too long cost
+   reputation. Customers come more often as the week goes on.
+3. **Close.** A summary shows the day's sales, tips, reputation and stock, and
+   the game saves automatically. Continue to the next day.
+
+Three customer types (students, *manongs* and rushed workers) order
+differently and have different patience. Three regulars visit every day;
+serving them well raises their friendship and unlocks new dialogue.
 
 ## Requirements
 
-- Windows 10/11 (64-bit)
-- [.NET SDK 10.0](https://dotnet.microsoft.com/download)
-- [Godot 4.7.2 (.NET build)](https://godotengine.org/download/windows/)
+| Software | Version | Notes |
+|---|---|---|
+| Windows | 10 or 11, 64-bit | Developed and tested on Windows 11. |
+| [.NET SDK](https://dotnet.microsoft.com/download/dotnet/10.0) | 10.0 | The SDK, not only the runtime. Tested with 10.0.400. |
+| [Godot Engine, **.NET** edition](https://godotengine.org/download/archive/) | 4.7.2 stable | Choose the **.NET** download. The standard Godot download can't run C# projects. |
+| [Git](https://git-scm.com/downloads) | any | Optional: you can download the code as a ZIP instead. |
 
-The .NET edition of Godot is required to compile
-and run the C# project.
+The Godot .NET download is a ZIP file. Extract **all** of it, and keep the
+`GodotSharp` folder next to the `.exe` files. Godot doesn't need installing.
 
-## How to Run
+To check the .NET SDK, run `dotnet --version` in a terminal. It should print a
+version that starts with `10.`
 
-### From Godot
+## Running the game
 
-1. Clone or download the repository.
-2. Open Godot and select **Import**.
-3. Select `game/project.godot`.
-4. Press **F5** to build and launch the game.
+### 1. Get the code
 
-### From VS Code
+```bash
+git clone https://github.com/fR3yA-ctrl/Siomaian.git
+```
 
-1. Set the `GODOT4` environment variable to the full
-   path of the Godot .NET executable.
-2. Restart VS Code and open the repository folder.
-3. Open Run and Debug (`Ctrl+Shift+D`).
-4. Select **Play Siomaian** and press **F5**.
+Or, on GitHub, click **Code → Download ZIP** and extract it.
 
-## How to Play
+### 2a. Run it from the Godot editor (recommended)
 
-### Preparation
+1. Start `Godot_v4.7.2-stable_mono_win64.exe`.
+2. In the Project Manager, click **Import** and select
+   `Siomaian/game/project.godot`, then open the project. The first time, Godot
+   imports the sprites, which takes a few seconds.
+3. Press **F5** (or the ▶ **Run Project** button at the top right). Godot
+   builds the C# code and opens the game at its main menu.
 
-Purchase supplies when necessary and complete
-the preparation tasks before opening the stall.
+### 2b. Or run it from the command line
 
-- Steam raw siomai.
-- Transfer cooked siomai to the serving tray.
-- Slice calamansi.
-- Refill the soy sauce bottle.
-- Open the stall when preparation is complete.
+Use the `_console.exe` that comes in the Godot ZIP; it waits for each step to
+finish. In PowerShell, from the `Siomaian` folder (change the first line to
+where you extracted Godot):
 
-### Service
+```powershell
+$godot = "C:\Tools\Godot\Godot_v4.7.2-stable_mono_win64_console.exe"
+& $godot --headless --path game --import   # first time only: import the sprites
+dotnet build game/Siomaian.sln             # build the C# code
+& $godot --path game                       # start the game
+```
 
-Take customer orders, assemble the requested
-ingredients and serve them before their patience
-runs out.
-
-Correct orders earn money and improve reputation.
-Mistakes and impatient customers reduce reputation.
-
-### Closing
-
-Review the daily earnings, tips and reputation.
-Continue to the next day and purchase additional
-supplies as needed.
-
-Progress is automatically saved at the end of each day.
-
-### Objective
-
-Survive until Friday and pay the ₱1,000 rent.
-The game ends if the player loses all reputation
-after Monday or cannot afford the rent.
-
-Monday serves as a protected introductory day.
+The import step is needed once after cloning, because the game can't load its
+sprites until Godot has imported them. Opening the project in the editor does
+the same.
 
 ## Controls
 
+Everything is played with the mouse; **Esc** pauses.
+
 | Action | Control |
 |---|---|
-| Steam, transfer cooked siomai or throw away a burnt batch | Click steamer |
-| Slice calamansi during Prep | Click calamansi bin |
-| Refill soy during Prep | Hold mouse button on soy bottle |
-| Take order or select customer | Left-click customer |
-| Add ingredient to the selected order | Left-click serving tray, calamansi bin, soy bottle or chili jar |
-| Assemble directly onto a boat | Drag ingredient to boat |
-| Serve order | Left-click boat |
-| Restock during service | Right-click calamansi bin or soy bottle |
-| Return one ingredient (condiments first) | Right-click boat |
-| Discard plate | Shift + right-click boat |
-| Discard the tray's next siomai | Shift + right-click tray |
-| Pause or resume (not on the day-end screen) | Escape |
-| Return to main menu | Pause menu or day-end screen → **Main Menu** (asks for confirmation) |
+| Steam siomai, move a cooked batch to the tray, or throw away a burnt batch | Click the steamer |
+| Slice calamansi (Prep) | Click the calamansi bin |
+| Refill the soy sauce (Prep) | Hold the mouse button on the soy bottle |
+| Take an order, or select a customer | Left-click the customer |
+| Add an ingredient to the selected order | Left-click the serving tray, calamansi bin, soy bottle or chili jar |
+| Add an ingredient to a particular boat | Drag it from the station to the boat |
+| Serve an order | Left-click the boat |
+| Restock calamansi or soy sauce during service | Right-click the bin, or hold right-click on the bottle |
+| Put back the last item (condiments first, then siomai) | Right-click the boat |
+| Throw away a whole plate | Shift + right-click the boat |
+| Throw away the tray's next siomai | Shift + right-click the tray |
+| Pause or resume | Esc (not on the end-of-day screen) |
+| Return to the main menu | Pause menu or end-of-day screen → **Main Menu** |
 
-## Project Structure
+The in-game **How to Play** pages (from the main menu or the pause menu) explain
+the same controls.
+
+## Building and testing
+
+The game rules live in a separate C# library, `Siomaian.Core`, which has no
+Godot dependency. Its automated tests (xUnit, 415 test cases) cover cooking,
+stock, the serving tray, orders, customers, reputation, money, the supply shop,
+days and rent, regulars and saving, including a whole week played through the
+core classes.
+
+```bash
+dotnet test tests/Siomaian.Core.Tests     # run the tests
+dotnet build game/Siomaian.sln            # build the game and the core
+```
+
+The tests also run on GitHub Actions for every pull request and every push to
+`main` (see the badge above and the **Actions** tab). The Godot screens are
+checked by playing; see [testing notes](docs/testing-notes.md).
+
+## Project structure
 
 ```text
 Siomaian/
-├── game/
-│   ├── scenes/          Godot scenes
-│   ├── controllers/     Gameplay coordination
-│   ├── views/           Rendering and player interactions
-│   └── assets/          Game artwork and resources
-├── src/
-│   └── Siomaian.Core/   Pure C# gameplay logic
-├── tests/
-│   └── Siomaian.Core.Tests/
-├── art-source/          Editable artwork
-└── docs/                Project documentation
+├── game/                       Godot project (open game/project.godot)
+│   ├── scenes/main.tscn        The one game scene
+│   ├── controllers/            GameController (one running game), SaveStore (save file)
+│   ├── views/                  Drawing and mouse input: MainView, StallView, CustomerView, panels
+│   └── assets/sprites/         Food and customer sprites
+├── src/Siomaian.Core/          Game rules in plain C#, no Godot
+│   ├── Customers/              Customer and its subclasses, regulars, queue, reputation
+│   ├── Days/                   DayManager: Prep → Open → Close, five days, rent
+│   ├── Menu/                   Orders, menu items, condiments
+│   ├── Plates/                 Plate: what is in one paper boat
+│   ├── Prep/                   Preparation tasks
+│   ├── Saving/                 End-of-day checkpoint and JSON file
+│   └── Stall/                  Stall, steamer, inventory, wallet, supply shop
+├── tests/Siomaian.Core.Tests/  xUnit tests for the core
+├── docs/                       Documentation and runtime screenshots
+└── art-source/                 Full-size artwork and the scripts that make the sprites
 ```
 
-## Architecture
+## Architecture and OOP
 
-Siomaian separates its gameplay rules from its
-graphical interface.
+The project keeps the **rules** separate from the **screen**:
 
-- **Core:** Customers, orders, preparation, cooking,
-  inventory, economy, day progression and persistence.
-- **Controller:** Coordinates gameplay systems and updates.
-- **Views:** Present game state and translate player
-  interactions into core operations.
-- **Tests:** Verify gameplay rules independently of Godot.
+- `src/Siomaian.Core` decides everything: what customers order, how long food
+  cooks, what a plate earns, when the day ends and what is saved.
+- `game/` only shows the state and passes the player's clicks to the core.
+  `GameController` holds the core objects for one game; `MainView` reads them
+  every frame and draws the result.
 
-The core has no dependency on Godot. This allows
-gameplay logic to be tested separately from rendering
-and player input.
+Because the core never references Godot, it is tested on its own. The Godot
+project compiles the core's source files into the game (see
+`game/Siomaian.csproj`).
 
-The Godot project compiles the core source files
-directly into its game assembly, as configured in
-`game/Siomaian.csproj`.
+The four OOP pillars, with real examples from the code:
 
-## Object-Oriented Programming
+| Pillar | Where | How |
+|---|---|---|
+| **Encapsulation** | [`Wallet`](src/Siomaian.Core/Stall/Wallet.cs), [`Plate`](src/Siomaian.Core/Plates/Plate.cs), [`Reputation`](src/Siomaian.Core/Customers/Reputation.cs) | `Wallet.Balance` has a private setter: money only changes through `Deposit()` and `TrySpend()`, which refuse invalid amounts. A plate's contents can only be changed by the core (`internal` methods), never by the screens. Reputation is kept between 0 and 100. |
+| **Abstraction** | [`Customer`](src/Siomaian.Core/Customers/Customer.cs), [`PrepTask`](src/Siomaian.Core/Prep/PrepTask.cs) | The abstract `Customer` declares what every customer must do (`GetPatience()`, `PlaceOrder()`, `GetDialogue()`) and implements the shared parts (patience, judging a plate). `PrepTask` does the same for preparation tasks (`Perform()`, `IsComplete()`). |
+| **Inheritance** | [`CustomerTypes.cs`](src/Siomaian.Core/Customers/CustomerTypes.cs), [`Regular.cs`](src/Siomaian.Core/Customers/Regular.cs), [`ModalPanel`](game/views/ModalPanel.cs) | `StudentCustomer`, `ManongCustomer`, `RushedWorker` and `RegularSuki` extend `Customer`. Three tasks extend `PrepTask`. Five menus and panels extend `ModalPanel`, which gives them the same frame and style. |
+| **Polymorphism** | [`CustomerQueue`](src/Siomaian.Core/Customers/CustomerQueue.cs) | The queue handles every customer as a `Customer`. Taking an order calls the subclass's own `PlaceOrder()`; serving calls `ReactToOrder()`, which `RegularSuki` overrides to also raise the regular's friendship. |
 
-The project demonstrates the five required OOP concepts:
+The core also uses composition (`Stall` owns its steamer, inventory, wallet and
+tasks), collections (a FIFO `Queue` for the serving tray, `Dictionary` stock),
+events (`DayManager.PhaseChanged`), exceptions for invalid arguments, and JSON
+saving. Details: [OOP map](docs/oop-map.md) and
+[class diagram](docs/class-diagram.md).
 
-| Concept | Example |
+## Saving
+
+The game saves automatically at the end of each day, as a versioned JSON file.
+It stores the day, wallet, raw supplies, reputation, the week's totals and each
+regular's friendship. **Continue** on the main menu resumes at the start of the
+next day; **New Game** asks before replacing a saved game. Progress during a
+day is not saved.
+
+On Windows the file is
+`%APPDATA%\Godot\app_userdata\Siomaian\siomaian_save.json` (Godot's
+`user://siomaian_save.json`). Delete it to start completely fresh.
+
+## Known limitations
+
+- The game covers one school week, with no audio. All customers use one
+  placeholder sprite; each regular has their own colour.
+- Progress is saved between days, not during a day.
+- A natural Monday-to-Friday playthrough has not been recorded. Monday was
+  played in full by scripted tests; the other days and the endings were checked
+  with edited saves. See [testing notes](docs/testing-notes.md).
+- A standalone Windows export (`Siomaian.exe`) can be built, but it has not
+  been run successfully: on the development laptop, Windows Smart App Control
+  blocks the game's unsigned C# library. Run the game through Godot as shown
+  above.
+
+## Troubleshooting
+
+| Problem | Fix |
 |---|---|
-| Classes and Objects | Customer, Stall, Plate and Order |
-| Encapsulation | Controlled inventory and wallet operations |
-| Inheritance | Specialized customer and preparation classes |
-| Polymorphism | Different customer behaviors through a common type |
-| Abstraction | Abstract Customer and PrepTask classes |
-
-Composition, collections, exception handling and
-JSON persistence are also used throughout the project.
-
-See [OOP Map](docs/oop-map.md) for detailed examples.
-
-## Testing
-
-The core contains automated tests covering:
-
-- Cooking and overcooking.
-- Inventory and ingredient conservation.
-- Serving tray capacity and transfers.
-- Order matching and customer reactions.
-- Customer patience and reputation.
-- Payments, tips and supplier purchases.
-- Day progression and rent.
-- Regular customers and friendship.
-- Saving, loading and invalid save data.
-
-**Latest verified result: 416 passing tests,
-0 failed, 0 skipped.**
-
-Tests run automatically through GitHub Actions on every push
-to `main` and on every pull request (see the **Actions** tab). The main development laptop
-runs them there, because Windows Smart App Control
-blocks locally built test files.
-
-On a PC without Smart App Control, run them locally:
-
-```bash
-dotnet test tests/Siomaian.Core.Tests
-```
-
-To build the game:
-
-```bash
-dotnet build game/Siomaian.sln
-```
-
-Automated tests verify the core gameplay rules.
-Godot integration and visual behavior are checked
-through gameplay testing.
-
-A runtime smoke test of the Godot game (commit `6ea99f3`)
-is recorded in [docs/screenshots/runtime](docs/screenshots/runtime/README.md),
-with 31 screenshots and a test log. The Friday victory and
-defeat screens in it come from staged save files, not from
-a full five-day playthrough. See
-[Testing Notes](docs/testing-notes.md) for details.
-
-## Saving and Loading
-
-Progress is automatically saved after each day
-using a versioned JSON checkpoint.
-
-Save data includes the wallet, raw supplies,
-reputation, day progression, weekly statistics
-and regular-customer relationships.
-
-The save file is stored in:
-
-`user://siomaian_save.json`
-
-Continue resumes from the next preparation phase.
-Starting a new game replaces previous progress
-after confirmation.
-
-Progress made during an unfinished day is not saved.
-
-## Exporting a Playable Build
-
-1. Install the matching Godot .NET export templates.
-2. Open **Project > Export**.
-3. Select the Windows Desktop export preset.
-4. Export the game to `builds/windows/`.
-
-The export creates `Siomaian.exe`, `Siomaian.pck` and a
-`data_Siomaian_windows_x86_64` folder; keep them together.
-The core is compiled into the game's own assembly instead
-of a separate DLL, because Windows Smart App Control
-blocks separate unsigned DLLs in the exported game.
-
-Export from a clean clone: the preset exports all resources,
-so local files that are not committed (such as sprite drafts)
-would be packed into the build.
-
-**Smart App Control limitation.** On the development laptop,
-which has Windows Smart App Control turned on, the exported
-`Siomaian.exe` does not start. It fails with ".NET: Failed to
-get GodotPlugins initialization function pointer". Windows'
-Code Integrity log shows that Smart App Control blocks the
-game's own unsigned `Siomaian.dll`. Every Godot C# game ships
-this DLL, and the official export templates are not code-signed.
-Debug exports and exports with the DLLs embedded are blocked
-the same way.
-
-The standalone export of commit `6c7b26f` was generated
-successfully from a clean clone, but it has **not** been
-launched successfully on any machine yet, including one
-without Smart App Control.
-
-To run the game on a PC with Smart App Control, launch it
-through the official, signed Godot runtime instead. This
-opens the game window directly, without the editor, and was
-verified on the development laptop:
-
-```bat
-C:\Tools\Godot\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64.exe --path C:\Dev\Siomaian\game
-```
-
-Change the two paths to where Godot and the repository are
-on your PC. Build the project once first (open it in Godot,
-or run `dotnet build game/Siomaian.sln`). Pressing **F5** in
-the Godot editor works too.
-
-Exported builds should be distributed through
-GitHub Releases rather than committed to the repository.
+| Godot can't open the project, or mentions C# / .NET | You have the standard Godot. Download the **.NET** edition of Godot 4.7.2. |
+| The build fails, or Godot can't find .NET | Install the .NET 10 **SDK**, then restart Godot (or the terminal). |
+| Errors about missing sprites or `.godot/imported` files | Run the import step (`--import`) once, or open the project in the Godot editor. |
+| `dotnet test` fails with "An Application Control policy has blocked this file" | Windows Smart App Control is blocking the freshly built test files; this isn't a failing test. Check the results on GitHub Actions instead, or run on a PC without Smart App Control. |
+| Want to start over | Choose **New Game**, or delete the save file (see [Saving](#saving)). |
 
 ## Documentation
 
-| Document | Purpose |
+| Document | Contents |
 |---|---|
-| [Pitch](docs/pitch.md) | Original project proposal |
-| [Class Diagram](docs/class-diagram.md) | System classes and relationships |
-| [OOP Map](docs/oop-map.md) | Object-oriented programming applications |
-| [Progress Log](docs/progress-log.md) | Development milestones |
-| [Testing Notes](docs/testing-notes.md) | Tests and known limitations |
-| [Runtime Screenshots](docs/screenshots/runtime/README.md) | Smoke test screenshots and log |
-| [Art Workflow](docs/art-workflow.md) | Visual development process |
-| [AI Usage](docs/ai-usage.md) | AI assistance disclosure |
+| [Project documentation](docs/project-documentation.md) ([Word version](docs/Siomaian-Project-Documentation.docx)) | Short project report with screenshots |
+| [OOP map](docs/oop-map.md) | Where each OOP concept is used |
+| [Class diagram](docs/class-diagram.md) | All classes and their relationships |
+| [Testing notes](docs/testing-notes.md) | Automated tests, runtime tests and known limitations |
+| [Runtime screenshots](docs/screenshots/runtime/README.md) | 31 screenshots from the running game, with the test log |
+| [Progress log](docs/progress-log.md) | Milestones and check-ins |
+| [Art workflow](docs/art-workflow.md) | Art style, sprites and asset credits |
+| [Pitch](docs/pitch.md) | The original project proposal |
+| [AI usage](docs/ai-usage.md) | How AI tools were used |
 
-## Development Workflow
+## Team, credits and AI usage
 
-- Keep `main` stable and playable.
-- Develop features and fixes on separate branches.
-- Merge changes into `staging` through pull requests
-  before integrating them into `main`.
-- Use descriptive commit messages with prefixes such
-  as `feat:`, `fix:`, `docs:`, `test:` and `chore:`.
-- Do not commit generated build files, local saves
-  or Godot cache directories.
+**Development team:** Freya Louise D. Hermosilla, Jhonne Reinz Jarito and
+Kurt Michael Florentino. BS Computer Science, University of San Carlos.
 
-### Branches
-
-| Branch | Holds | Who updates it |
+| Used | For | License |
 |---|---|---|
-| `main` | Only versions shown at a check-in. Must always open and run. | Merged from `staging` before a check-in, then tagged |
-| `staging` | Finished work the team has agreed on, waiting for the next check-in | Merged from work branches through pull requests |
-| `feature/…`, `fix/…`, `docs/…` | One task in progress (for example `feature/service-loop`) | The person doing that task |
+| [Godot Engine](https://godotengine.org) 4.7.2 (.NET) | Game engine, rendering and input | MIT |
+| [xUnit](https://xunit.net) and xunit.runner.visualstudio | Unit tests | Apache-2.0 |
+| Microsoft.NET.Test.Sdk | Running the tests | MIT |
 
-### Day-to-day steps
+Artwork: see [asset credits](docs/art-workflow.md#asset-credits).
 
-1. Update `staging` and start a branch from it:
-   ```
-   git switch staging
-   git pull
-   git switch -c feature/prep-phase
-   ```
-2. Commit as you go, then push the branch: `git push -u origin feature/prep-phase`.
-3. On GitHub, open a pull request **into `staging`** (not `main`). The tests run on it automatically.
-4. Another team member reviews it. Merge once the tests pass and the team agrees, then delete the branch.
+**AI usage.** AI tools (ChatGPT, Codex and Claude) were used for technical
+guidance, implementation help, debugging, testing and documentation. The team
+reviewed the results and is responsible for the submitted code. The
+[AI usage log](docs/ai-usage.md) lists each use.
 
-### Before a check-in
+## Development workflow
 
-1. Check that `staging` opens and runs in Godot.
-2. Open a pull request from `staging` into `main` and merge it.
-3. Tag that commit on `main`, for example `git tag final` then `git push origin final`.
-   Check-in tags: `design-check`, `progress-1`, `progress-2`, `final`.
-
-Nobody pushes directly to `main` or `staging`; everything goes through a pull
-request. GitHub doesn't enforce this on a free private repository, so it is a
-team agreement.
-
-## Libraries and Third-Party Assets
-
-| Name | Purpose | License |
-|---|---|---|
-| Godot Engine | Game engine | MIT |
-| xUnit and xunit.runner.visualstudio | Unit testing | Apache-2.0 |
-| Microsoft.NET.Test.Sdk | Test execution | MIT |
-
-Additional third-party assets must be credited
-with their respective sources and licenses.
-
-## Known Limitations
-
-- Progress is saved between days, not during active service.
-- Customer artwork and animations are limited.
-- The game currently covers one school week.
-- Burnt batches must be discarded before cooking again.
-- Gameplay balancing may require further refinement.
-
-## AI Usage
-
-AI tools were used for technical guidance,
-implementation assistance, debugging, testing
-and documentation.
-
-See [AI Usage Disclosure](docs/ai-usage.md)
-for the development log.
+- `main` holds the version that is shown and submitted. It must always run.
+- Work happens on `feature/…`, `fix/…` or `docs/…` branches. Each one is merged
+  into `staging` by a pull request, and `staging` is merged into `main` by a pull
+  request.
+- GitHub Actions runs the tests on every pull request.
+- Commit messages start with `feat:`, `fix:`, `docs:`, `test:`, `chore:` and
+  similar.
+- Build output, Godot's `.godot/` cache, save files and local sprite drafts are
+  never committed (see `.gitignore`).

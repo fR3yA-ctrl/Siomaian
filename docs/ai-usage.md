@@ -30,6 +30,7 @@ changes and understanding the submitted code.
 | 2026-12-11 | Freya Hermosilla | Claude | Ingredient transfer animations, interaction feedback, Return to Main Menu and the prep button layout fix. | Specified the behaviour, reviewed the changes and approved each commit after the builds and GitHub Actions tests passed. |
 | 2026-12-11 | Freya Hermosilla | Claude | A temporary automated runtime smoke test in Godot, and the 31 runtime screenshots. | Reviewed the results; committed the screenshots, index and log. The test driver was not committed. |
 | 2026-12-11 | Freya Hermosilla | Claude | Final documentation audit: checked the README, class diagram, OOP map, testing notes, progress log and art workflow against the code. | Pending team review. |
+| 2026-12-13 | Freya Hermosilla | Claude | Submission audit and cleanup: a repository and Git-history audit for public release; removing the unused prototype service loop, the setup leftovers and debug output; formatting; README and documentation updates; a temporary scripted playthrough of Monday to check the game still works. | Reviewed the audit and approved the cleanup plan. The changes are on the `chore/submission-cleanup` branch for team review before merging. The playthrough script was not committed. |
 
 ## Summary
 

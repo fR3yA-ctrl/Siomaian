@@ -94,7 +94,7 @@ every pixel to a small fixed palette, then save the PNGs to
 `game/assets/sprites/food/`.
 
 Size drafts (`game/assets/sprites/food/drafts/`) are local trial files for
-choosing sizes and are not committed.
+choosing sizes. They are not committed: `drafts/` is in `.gitignore`.
 
 ## Maintaining Visual Consistency
 
@@ -106,11 +106,32 @@ choosing sizes and are not committed.
 
 ## Asset Credits
 
-Third-party assets, fonts and audio must be documented
-with their respective sources and licenses.
+No third-party fonts or audio are used. Text uses Godot's built-in default
+font, which ships with the engine. Everything on the stall except the sprites
+below is drawn in code by `StallView`.
 
-No third-party fonts or audio are used. The repository does not
-record where the full-size images in `art-source/` came from;
-add their source (and license, if any) here before submission.
-AI help with resizing is logged in [ai-usage.md](ai-usage.md).
+The repository does not yet record where the artwork came from. The team must
+complete the table below before the repository is made public. For each image,
+say whether a team member drew it, generated it with an AI tool (name the
+tool) or took it from elsewhere (give the source and its license). An image
+whose license does not allow sharing it in a public repository has to be
+replaced or removed first. AI help with resizing is logged in
+[ai-usage.md](ai-usage.md); AI-generated artwork must be logged there too.
 
+| File | What it is | Added in | Origin | Author or source | License or terms |
+|---|---|---|---|---|---|
+| `art-source/siomai/siomai_master.png` (1312 × 1199) | Full-size siomai image; source of the game's siomai sprite | `d00f2ee` (2026-12-08) | *to confirm* | *to confirm* | *to confirm* |
+| `art-source/siomai/siomai_master.ase`, `siomai_counter.ase`, `siomai_test.ase` | Aseprite files for the siomai sprite | `d00f2ee` | *to confirm* | *to confirm* | *to confirm* |
+| `art-source/paper_boats/siomai_plate.png` (2061 × 763) | Full-size empty paper boat; source of the boat sprite | `d00f2ee` | *to confirm* | *to confirm* | *to confirm* |
+| `art-source/paper_boats/siomai_plate_stack.png` (1921 × 819) | Full-size stack of paper boats; source of the stack sprite | `d00f2ee` | *to confirm* | *to confirm* | *to confirm* |
+| `art-source/calamansi/calamansi_sliced.png` (1341 × 1173) | Full-size sliced calamansi; source of both calamansi sprites | `d00f2ee` | *to confirm* | *to confirm* | *to confirm* |
+| `game/assets/sprites/customers/placeholder_customer.png` (64 × 48) | Placeholder customer, two frames, tinted in the game | `2657ca7` (2026-11-23) | *to confirm* | *to confirm* | *to confirm* |
+
+These files are made from the full-size images above, so they share their
+origin and license: `game/assets/sprites/food/siomai_32px.png`,
+`siomai_plain.png`, `paper_boat_empty_92x34.png`, `paper_boat_stack_80x34.png`,
+`calamansi_half_16x14.png` and `calamansi_half_12x10.png`, and the previews
+`art-source/siomai/siomai_32px.png`, `art-source/paper_boats/paper_boats_preview_8x.png`
+and `art-source/calamansi/calamansi_sliced_12x.png`. The export scripts
+(`export_trays.ps1`, `export_calamansi.ps1`) and `make_size_drafts.py` were
+written for this project.
