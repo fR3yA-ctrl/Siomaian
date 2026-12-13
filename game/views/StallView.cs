@@ -24,10 +24,8 @@ public partial class StallView : Node2D
     {
         None,
         WantsToOrder,
-        Ordering,
         Waiting,
         Preparing,
-        Ready,
     }
 
     /// <summary>
@@ -122,8 +120,8 @@ public partial class StallView : Node2D
 
     private static readonly Color DropTargetColour = new(0.55f, 0.92f, 0.45f);
 
-    // Null until MainView passes core state (legacy mode and the editor):
-    // the stations then keep their decorative look.
+    // Null until MainView passes the core state, which it does before the
+    // first frame is drawn; until then the stations keep a decorative look.
     private StationDisplay? _stations;
 
     // A cooked batch with this many seconds or fewer before it overcooks
@@ -871,9 +869,6 @@ public partial class StallView : Node2D
             case CardStatus.WantsToOrder:
                 DrawBubble(x, y, "!", new Color(0.85f, 0.45f, 0.1f), card.Regular);
                 return;
-            case CardStatus.Ordering:
-                DrawBubble(x, y, "...", Ink, card.Regular);
-                return;
         }
 
         DrawPaper(x, y, CardWidth, CardHeight);
@@ -889,7 +884,6 @@ public partial class StallView : Node2D
         (string text, Color colour) = card.Status switch
         {
             CardStatus.Preparing => ("PREP", new Color(0.95f, 0.75f, 0.25f)),
-            CardStatus.Ready => ("OK", new Color(0.4f, 0.75f, 0.4f)),
             _ => ("WAIT", new Color(0.75f, 0.72f, 0.66f)),
         };
         Fill(x + 2, y + CardHeight - 11, CardWidth - 4, 9, colour);
