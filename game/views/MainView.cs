@@ -8,7 +8,6 @@ using Siomaian.Core;
 
 using Siomaian.Controllers;
 
-
 namespace Siomaian.Views;
 
 /// <summary>
@@ -123,7 +122,6 @@ public partial class MainView : Node2D
         public bool IsRegistered { get; set; }
     }
 
-
     // Layout, in pixels of the 480x270 game screen. Customer positions are
     // their FEET (bottom centre of the sprite). At the counter a customer is
     // drawn at 2x (64x96): head at y 48, lower body hidden behind the counter.
@@ -169,7 +167,6 @@ public partial class MainView : Node2D
         return Mathf.Lerp(FarScale, NearScale, closeness);
     }
 
-    
     private void OnCorePhaseChanged(DayPhase phase)
     {
         if (_game == null)
@@ -190,31 +187,28 @@ public partial class MainView : Node2D
                 break;
 
             case DayPhase.Close:
+                _game.Stall.RefillTask.StopRefilling();
 
-            _game.Stall.RefillTask.StopRefilling();
+                _isHoldingSoy = false;
 
-            _isHoldingSoy = false;
+                _coreStatus = _game.DayManager.Result switch
+                {
+                    GameResult.LostReputation =>
+                        "Game over: Reputation depleted.",
 
-            _coreStatus = _game.DayManager.Result switch
-            {
-                GameResult.LostReputation =>
-                    "Game over: Reputation depleted.",
+                    GameResult.LostRent =>
+                        "Game over: Unable to pay rent.",
 
-                GameResult.LostRent =>
-                    "Game over: Unable to pay rent.",
+                    GameResult.Won =>
+                        "You completed the week!",
 
-                GameResult.Won =>
-                    "You completed the week!",
+                    _ => "The stall is now closed."
+                };
 
-                _ => "The stall is now closed."
-            };
-
-            break;
-                
+                break;
         }
     }
 
-    
     public override void _Ready()
     {
         _people = GetNode<Node2D>("People");
@@ -258,10 +252,6 @@ public partial class MainView : Node2D
         }
     }
 
-
-
-    
-    
     public override void _Process(double delta)
     {
         if (_game == null || _restarting)
@@ -330,9 +320,6 @@ public partial class MainView : Node2D
         UpdateCoreHoverCursor();
     }
 
-
-
-
     public override void _UnhandledInput(InputEvent @event)
     {
         if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
@@ -345,8 +332,6 @@ public partial class MainView : Node2D
         HandleCoreInput(@event);
     }
 
-    
-    
     /// <summary>
     /// Core-mode mouse controls.
     /// Steamer, in Prep and Open, with either button: steam when empty, show
@@ -403,7 +388,6 @@ public partial class MainView : Node2D
         // Prep: either button prepares a station.
         HandleStationPrep(point, mouse.ButtonIndex);
     }
-
 
     /// <summary>A press during service (Open).</summary>
     private void HandleServiceClick(
@@ -471,7 +455,6 @@ public partial class MainView : Node2D
         HandleStationPrep(point, button);
     }
 
-
     /// <summary>
     /// Prepares the station under the point: slices calamansi, starts a soy
     /// refill held by <paramref name="button"/>, or works the steamer.
@@ -523,7 +506,6 @@ public partial class MainView : Node2D
         }
     }
 
-
     // Open Stall ends 6 px left of the gate, Shop starts 6 px right of it.
     private const float OpenStallWidth = 104f;
     private const float PrepButtonsLeft = 205f - 6f - OpenStallWidth;
@@ -563,9 +545,6 @@ public partial class MainView : Node2D
         _prepButtons.AddChild(_openStallButton);
     }
 
-
-    
-        
     private void OnOpenStallPressed()
     {
         if (_game == null)
@@ -584,7 +563,6 @@ public partial class MainView : Node2D
 
         UpdateCoreHud();
     }
-
 
     // ------------------------------------- supplier, day end and new days
 
@@ -912,10 +890,6 @@ public partial class MainView : Node2D
         _ => "Unknown"
     };
 
-
-
-
-
     private void StopSoyRefill()
     {
         if (_game == null || !_isHoldingSoy)
@@ -927,8 +901,6 @@ public partial class MainView : Node2D
 
         _coreStatus = "Soy sauce refill stopped.";
     }
-
-
 
     private void HandleSteamerClick()
     {
@@ -998,7 +970,6 @@ public partial class MainView : Node2D
                 return;
         }
     }
-
 
     // ------------------------------------------------- service (Open phase)
     // Every change to a plate, the wallet or reputation goes through the
@@ -1520,9 +1491,6 @@ public partial class MainView : Node2D
             _ => "Too slow!",
         };
 
-
-
-    
     private void UpdateCoreHud()
     {
         if (_game == null)
@@ -1603,12 +1571,8 @@ public partial class MainView : Node2D
                     : "Finish: " +
                     unfinished.TrimEnd(',', ' ');
         }
-
     }
 
-
-    
-    
     /// <summary>Minutes and seconds, rounded up: 2:45.</summary>
     private static string FormatTime(float seconds)
     {
@@ -1698,11 +1662,6 @@ public partial class MainView : Node2D
                 : Input.CursorShape.Arrow);
     }
 
-
-
-
-
-
     private static string DescribeCoreOrder(Order order)
     {
         string description =
@@ -1723,9 +1682,6 @@ public partial class MainView : Node2D
         return description;
     }
 
-
-
-    
     private void HandleCoreCustomerClick(int slotIndex)
     {
         if (_game == null)
@@ -1755,10 +1711,6 @@ public partial class MainView : Node2D
             _coreStatus =
                 $"{customer.Name}: {customer.GetDialogue()}";
 
-            GD.Print(
-                $"[Core] Slot {slotIndex + 1}: " +
-                $"{DescribeCoreOrder(customer.CurrentOrder!)}");
-
             return;
         }
 
@@ -1772,9 +1724,6 @@ public partial class MainView : Node2D
                 $"{DescribeCoreOrder(customer.CurrentOrder!)}";
         }
     }
-
-
-
 
     /// <summary>
     /// The 1st, 3rd and 5th customers of each day are the regulars (a
@@ -1813,9 +1762,6 @@ public partial class MainView : Node2D
         };
     }
 
-
-    
-    
     private bool SpawnCoreCustomer(ServiceSlot slot)
     {
         if (_game == null)
@@ -1883,17 +1829,9 @@ public partial class MainView : Node2D
             firstWaypoint,
             slot.Position);
 
-        GD.Print(
-            $"[Core] {coreCustomer.Name} approaching " +
-            $"Slot {slot.Index + 1}");
-
         return true;
     }
 
-
-
-
-    
     /// <summary>
     /// Seconds between customers on each day of the week: the stall gets
     /// busier from Monday to Friday.
@@ -1949,11 +1887,6 @@ public partial class MainView : Node2D
             _coreSpawnTimer = 1f;
     }
 
-
-
-
-
-
     private void UpdateCoreArrivals()
     {
         if (_game == null)
@@ -1990,10 +1923,6 @@ public partial class MainView : Node2D
                 slot.IsRegistered = true;
 
                 slot.State = SlotState.WaitingToOrder;
-
-                GD.Print(
-                    $"[Core] {slot.CoreCustomer.Name} " +
-                    $"arrived at Slot {slot.Index + 1}");
             }
             else
             {
@@ -2004,9 +1933,6 @@ public partial class MainView : Node2D
         }
     }
 
-
-    
-    
     private void SendCoreCustomerAway(
         ServiceSlot slot,
         bool happy = false,
@@ -2073,7 +1999,6 @@ public partial class MainView : Node2D
         slot.State = SlotState.Empty;
     }
 
-
     private void DetectCoreDepartures()
     {
         if (_game == null)
@@ -2095,8 +2020,6 @@ public partial class MainView : Node2D
             if (queued.Contains(coreCustomer))
                 continue;
 
-            string customerName = coreCustomer.Name;
-
             bool neutral = false;
 
             bool happy =
@@ -2104,25 +2027,14 @@ public partial class MainView : Node2D
 
             if (coreCustomer.State == CustomerState.Left)
             {
-                if (coreCustomer.CurrentOrder != null)
-                {
-                    GD.Print(
-                        $"[Core] {customerName} left: " +
-                        "food patience expired.");
-                }
-                else if (coreCustomer.RemainingOrderWait > 0f)
+                // A customer who left with an order ran out of patience
+                // for their food, and one whose order wait ran out left
+                // unhappy. One who still had time to order only left
+                // because the stall stopped taking orders: no reaction.
+                if (coreCustomer.CurrentOrder == null &&
+                    coreCustomer.RemainingOrderWait > 0f)
                 {
                     neutral = true;
-
-                    GD.Print(
-                        $"[Core] {customerName} left: " +
-                        "stall stopped accepting orders.");
-                }
-                else
-                {
-                    GD.Print(
-                        $"[Core] {customerName} left: " +
-                        "order wait expired.");
                 }
             }
             else if (!happy)
@@ -2139,11 +2051,6 @@ public partial class MainView : Node2D
         }
     }
 
-
-
-
-
-        
     private void UpdateCoreStall()
     {
         foreach (ServiceSlot slot in _slots)

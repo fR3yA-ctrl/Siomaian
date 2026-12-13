@@ -1,4 +1,3 @@
-
 using System;
 
 namespace Siomaian.Core;
@@ -29,7 +28,6 @@ public class Steamer
     public float ElapsedTime { get; private set; }
 
     public bool IsRunning => PieceCount > 0;
-
 
     public CookingState State
     {

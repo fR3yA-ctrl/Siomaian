@@ -1,4 +1,3 @@
-
 using System;
 
 namespace Siomaian.Core;
@@ -213,7 +212,6 @@ public class DayManager
             _stall.Wallet.Deposit(total);
     }
 
-    
     public void ChangeReputation(int amount)
     {
         if (IsGameOver ||
@@ -235,7 +233,6 @@ public class DayManager
             DayEnded?.Invoke();
         }
     }
-
 
     private void CloseStall()
     {

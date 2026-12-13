@@ -1,4 +1,3 @@
-
 using System;
 using System.Collections.Generic;
 
@@ -115,7 +114,6 @@ public class CustomerQueue
             }
         }
     }
-
 
     public ServiceResult? ServeCustomer(
         Customer customer,

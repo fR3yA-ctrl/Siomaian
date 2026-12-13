@@ -83,7 +83,6 @@ public partial class CustomerView : Node2D
             _waypoints.Enqueue(point);
     }
 
-
     public void ShowMeter(int percentage)
     {
         if (_isLeaving)
@@ -138,7 +137,6 @@ public partial class CustomerView : Node2D
         WalkTo(path);
     }
 
-    
     public void LeaveNeutral(params Vector2[] path)
     {
         _isLeaving = true;
@@ -151,7 +149,6 @@ public partial class CustomerView : Node2D
 
         WalkTo(path);
     }
-
 
     /// <summary>True if a screen point is on this customer's body.</summary>
     public bool ContainsGlobalPoint(Vector2 point) =>
@@ -201,8 +198,4 @@ public partial class CustomerView : Node2D
         _barBack.Scale = Vector2.One / scale;
         _barBack.Position = new Vector2(-(BarWidth + 2) / 2 / scale, -FrameHeight - 7 / scale);
     }
-
-    
-    
-    
 }
