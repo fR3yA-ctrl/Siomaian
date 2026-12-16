@@ -1,9 +1,7 @@
 # Progress Log
 
-One section per check-in from the CIS 2103 guidelines. Fill in each section
-before the check-in, then add the instructor's feedback right after it.
-Tag the commit you present (for example `git tag design-check`) so the
-exact version can be found later.
+How Siomaian was built: the setup, the milestones from the commit history,
+the final state of the must-have features and the CIS 2103 check-ins.
 
 ---
 
@@ -20,9 +18,11 @@ exact version can be found later.
 
 ## Development milestones
 
-Taken from the commit history. All of this work is on the `feature/service-loop`
-branch (pull request #2 into `staging`); none of it has been merged into `main`
-yet, and no check-in tags have been created.
+Taken from the commit history and the pull requests. The game was built on
+`feature/service-loop`, merged into `staging` by pull request #2 and into
+`main` by pull request #4 on 2026-12-11; the `final` tag marks that commit
+(`3e32a64`). The project documentation (pull request #3) reached `staging`
+after that merge, so it goes to `main` with the submission cleanup.
 
 | Date | Milestone | Commits |
 |---|---|---|
@@ -38,10 +38,15 @@ yet, and no check-in tags have been created.
 | 2026-12-11 | Main menu, How to Play, pause menu and automatic saving in the game | `bdb2ec5`, `f2473e0` |
 | 2026-12-11 | Ingredient animations and interaction feedback; Return to Main Menu | `8150ff4`, `cf58e6d`, `2f013bc` |
 | 2026-12-11 | Prep button layout fix; runtime smoke test and 31 screenshots | `6ea99f3`, `7c856f5` |
+| 2026-12-11 | Documentation finalized; Smart App Control export limitation documented; merged to `main` (PR #4) and tagged `final` | `6c7b26f`, `e1de72e`, `3e32a64` |
+| 2026-12-11 | 2–4 page project documentation with runtime screenshots (PR #3, into `staging`) | `4e1164a`, `8dd01d7` |
+| 2026-12-13 | Submission cleanup: removed the unused prototype service loop and setup leftovers, formatting, README and documentation updates | branch `chore/submission-cleanup` |
 
 **Result at `7c856f5`:** 416 core tests passed on GitHub Actions (0 failed,
-0 skipped), and the Godot runtime smoke test passed. See
-[testing-notes.md](testing-notes.md).
+0 skipped), and the Godot runtime smoke test passed.
+**Result after the submission cleanup (`dabbfdb`):** 415 core tests passed on
+GitHub Actions (0 failed, 0 skipped); the cleanup removed one leftover setup
+test. See [testing-notes.md](testing-notes.md).
 
 ## Final feature status
 
@@ -63,64 +68,15 @@ stall upgrades, weather and branching dialogue.
 
 ---
 
-## Check-in 1: Design check
+## Check-ins
 
-**What to show:** final class diagram with fields, methods and relationships.
-**Date:**
-**Git tag:** `design-check`
-**Status:** not started
+The check-in sections were not filled in while the project ran, so their dates
+and the instructor's feedback were not recorded here. Only the `final` tag was
+created.
 
-**Prepared:**
-- [ ] Class diagram ([class-diagram.md](class-diagram.md))
-- [ ] OOP map draft ([oop-map.md](oop-map.md))
-
-**Instructor feedback:**
-
-**Changes made after feedback:**
-
----
-
-## Check-in 2: Progress check 1
-
-**What to show:** core classes written and the main flow running, even with a rough interface.
-**Date:**
-**Git tag:** `progress-1`
-**Status:** not started
-
-**Done:**
-
-**Not done yet / blockers:**
-
-**Instructor feedback:**
-
----
-
-## Check-in 3: Progress check 2
-
-**What to show:** all must-have features working. Bugs and polish can remain.
-**Date:**
-**Git tag:** `progress-2`
-**Status:** not started
-
-| Must-have feature | Working? | Notes |
+| Check-in | Git tag | Record |
 |---|---|---|
-| 1. Prep phase | | |
-| 2. Service phase | | |
-| 3. Customers (3 types) | | |
-| 4. Regulars (3, with dialogue) | | |
-| 5. Day cycle and end-of-day summary | | |
-| 6. One-week run and endings | | |
-| 7. Save/load | | |
-
-**Instructor feedback:**
-
----
-
-## Check-in 4: Final demo and defense
-
-**What to show:** live demo, then questions on the code. Every member must be able to explain any part.
-**Date:**
-**Git tag:** `final`
-**Status:** not started
-
-**Instructor feedback:**
+| 1. Design check | `design-check` (not created) | Not recorded. The design-check class diagram draft is on the `docs/class-diagram-and-workflow` branch (pull request #1, closed). |
+| 2. Progress check 1 | `progress-1` (not created) | Not recorded. |
+| 3. Progress check 2 | `progress-2` (not created) | Not recorded. |
+| 4. Final demo and defense | `final` (on `3e32a64`, 2026-12-11) | The final presentation and gameplay demonstration were completed. The feedback, as reported by the team, was mainly about refining the graphics. |

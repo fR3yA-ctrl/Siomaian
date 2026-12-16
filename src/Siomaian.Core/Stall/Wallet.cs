@@ -1,4 +1,3 @@
-
 using System;
 
 namespace Siomaian.Core;
@@ -6,7 +5,6 @@ namespace Siomaian.Core;
 public class Wallet
 {
     public decimal Balance { get; private set; }
-
 
     public Wallet(decimal startingMoney = 500m)
     {

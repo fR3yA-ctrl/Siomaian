@@ -1,4 +1,3 @@
-
 using System;
 using System.Collections.Generic;
 
@@ -8,7 +7,6 @@ public class Inventory
 {
     private readonly Dictionary<string, int> _stock
         = new();
-
 
     public int GetQuantity(string item)
     {
@@ -39,9 +37,4 @@ public class Inventory
 
         return true;
     }
-
-
-
-
-
 }

@@ -1,4 +1,3 @@
-
 using System;
 
 namespace Siomaian.Core;
@@ -32,7 +31,6 @@ public class StudentCustomer : Customer
     }
 }
 
-
 public class ManongCustomer : Customer
 {
     public ManongCustomer()
@@ -61,7 +59,6 @@ public class ManongCustomer : Customer
         return "Maayong adlaw, inday!";
     }
 }
-
 
 public class RushedWorker : Customer
 {

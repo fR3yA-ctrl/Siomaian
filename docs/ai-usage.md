@@ -1,41 +1,29 @@
-
 # AI Usage Disclosure
 
-AI tools were used throughout Siomaian's development to support
-learning, debugging, implementation, testing and documentation.
-The team remains responsible for design decisions, reviewing
-changes and understanding the submitted code.
+AI tools were utilized during the development of Siomaian as supplementary resources for technical guidance, debugging, implementation, testing, and documentation. Project requirements, gameplay direction, and design decisions were established by the team, with AI-assisted outputs evaluated against the intended functionality.
 
-## Rules the Team Follows
+## AI Usage Guidelines
 
-- Review and understand AI-assisted changes before submission.
-- Evaluate suggestions against the project's intended design.
-- Verify implementations through code reviews, builds, automated
-  tests and gameplay testing.
-- Disclose AI assistance and remain accountable for the final output.
+- Evaluate suggestions based on project requirements and intended design.
+- Review and understand AI-assisted implementations.
+- Validate functionality through builds, automated tests, and gameplay testing.
+- Maintain accountability for the submitted code and documentation.
 
-## Log
+## Usage Log
 
-| Date | Member | Tool | What it was used for | What we did with the result |
+| Date | Member | Tool | Purpose | Application and Validation |
 |---|---|---|---|---|
-| 2026-11-23 | Freya Hermosilla | ChatGPT / Codex | Drafted a proposed class diagram and explanations from the Siomaian pitch, project structure and final project guidelines. Suggested responsibility boundaries and OOP refinements. | Draft saved in `docs/class-diagram.md` (PR #1) for the design check; later replaced by the diagram of the finished code. |
-| 2026-12-08 | Freya Hermosilla | Claude | Repository setup and documentation assistance. | Reviewed changes and submitted documentation through PR #1. |
-| 2026-12-08 | Freya Hermosilla | Claude | Identifying bugs that were difficult to locate. | Reviewed and applied appropriate fixes. |
-| 2026-12-08 | Freya Hermosilla | ChatGPT, Claude | Asset resizing and layout adjustments. | Compared layouts, selected preferred proportions and tested them in Godot. |
-| 2026-12-10 | Freya Hermosilla | Claude | Repository maintenance and commit organization. | Reviewed changes and organized them into pull requests. |
-| 2026-12-10–11 | Freya Hermosilla | ChatGPT, Claude | Gameplay design, C# implementation guidance and core-to-Godot integration. | Defined the intended gameplay, implemented initial changes, and reviewed AI-assisted implementations and corrections. |
-| 2026-12-11 | Freya Hermosilla | ChatGPT, Claude | Gameplay balancing, inventory management, persistence and remaining feature integration. | Evaluated suggestions based on gameplay testing, adjusted mechanics according to the intended cozy experience, and reviewed implementations. |
-| 2026-12-11 | Freya Hermosilla | ChatGPT, Claude | Debugging, automated testing and code quality verification. | Resolved compilation issues, reviewed test coverage and verified results through GitHub Actions. |
-| 2026-12-11 | Freya Hermosilla | ChatGPT | Class diagram and documentation refinement. | Updated documentation to reflect the implemented system. |
-| 2026-12-11 | Freya Hermosilla | Claude | Ingredient transfer animations, interaction feedback, Return to Main Menu and the prep button layout fix. | Specified the behaviour, reviewed the changes and approved each commit after the builds and GitHub Actions tests passed. |
-| 2026-12-11 | Freya Hermosilla | Claude | A temporary automated runtime smoke test in Godot, and the 31 runtime screenshots. | Reviewed the results; committed the screenshots, index and log. The test driver was not committed. |
-| 2026-12-11 | Freya Hermosilla | Claude | Final documentation audit: checked the README, class diagram, OOP map, testing notes, progress log and art workflow against the code. | Pending team review. |
+| Nov. 23, 2026 | Freya Hermosilla | ChatGPT, Codex | System design and OOP guidance, including a draft class diagram from the pitch and project guidelines | Refined class relationships, responsibilities, and architectural design based on project requirements. The draft diagram was used for the design check (PR #1) and later replaced by a diagram of the finished code. |
+| Dec. 8, 2026 | Freya Hermosilla | ChatGPT (image generation) | Generating the four full-size food images: siomai, paper boat, paper boat stack, and sliced calamansi | Used as the source of the game's food sprites. Each image's embedded Content Credentials record ChatGPT as the generator; see [art-workflow.md](art-workflow.md#asset-credits). |
+| Dec. 8, 2026 | Freya Hermosilla | ChatGPT, Claude | Debugging, repository organization, and modifying the generated images into game sprites | Identified difficult-to-locate bugs, resized the food images into small pixel-art sprites, compared layouts, and tested the chosen proportions in Godot. |
+| Dec. 10–11, 2026 | Freya Hermosilla | ChatGPT, Claude | Technical guidance and gameplay implementation | Evaluated implementation approaches, refined gameplay mechanics, and integrated features according to the intended game design. |
+| Dec. 11, 2026 | Freya Hermosilla | ChatGPT, Claude | Testing, debugging, and documentation | Reviewed functionality, resolved technical issues, verified test results, and aligned documentation with the implemented system. |
+| Dec. 11, 2026 | Freya Hermosilla | Claude | Automated gameplay verification: a temporary smoke test that drove the running game and captured the 31 runtime screenshots | Reviewed the results and committed the screenshots and log; the test driver was not committed. |
+| Dec. 13, 2026 | Freya Hermosilla | Claude | Final repository audit and submission preparation, including a scripted playthrough of Monday | Reviewed and approved recommendations for code readability, removal of obsolete code, documentation improvements, and regression testing. The playthrough script was not committed. |
+| Dec. 16, 2026 | Freya Hermosilla | Claude | Submission check: builds, test results, a secret and private-data scan, build instructions, and artwork origin | Reviewed the documentation updates before the final submission pull request. |
 
 ## Summary
 
-AI served as a development aid for technical guidance,
-implementation assistance, debugging and verification.
-Gameplay direction, feature decisions and design preferences
-were determined through the team's requirements and gameplay
-testing. The team remains responsible for understanding,
-maintaining and presenting the finished system.
+AI was used as a supplementary development tool to assist with technical problem-solving, implementation, and verification. The team determined the project's direction, gameplay mechanics, and design preferences while evaluating AI-assisted contributions against project requirements.
+
+Responsibility for the final implementation, functionality, and documentation remains with the team.

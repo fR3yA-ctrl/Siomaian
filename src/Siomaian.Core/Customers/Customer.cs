@@ -1,4 +1,3 @@
-
 using System;
 
 namespace Siomaian.Core;
@@ -53,7 +52,6 @@ public abstract class Customer
                 100f)
             : 0;
 
-
     public bool UpdateOrderWait(float deltaTime)
     {
         if (!float.IsFinite(deltaTime) || deltaTime < 0)
@@ -76,7 +74,6 @@ public abstract class Customer
 
         return false;
     }
-
 
     public float RemainingPatience { get; private set; }
 
@@ -108,7 +105,6 @@ public abstract class Customer
         return EvaluateOrder(plate);
     }
 
-    
     public bool TakeOrder()
     {
         if (State != CustomerState.Arrived ||
@@ -127,7 +123,6 @@ public abstract class Customer
 
         return true;
     }
-
 
     public bool Update(float deltaTime)
     {

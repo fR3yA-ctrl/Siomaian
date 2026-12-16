@@ -1,4 +1,4 @@
-[1.15s] user dir: C:/Users/freya/AppData/Roaming/siomaian_smoketest
+[1.15s] user dir: %APPDATA%/siomaian_smoketest
 [1.17s] window (1440, 810) at (240, 165)
 [1.18s] ok: main menu shown
 [1.18s] ok: tree paused behind the main menu

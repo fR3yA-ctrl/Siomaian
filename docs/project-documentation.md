@@ -22,8 +22,8 @@ above 0 and paying the ₱1,000 rent on Friday.
 The repository is split into two C# projects with a strict rule: **all game
 rules live in `Siomaian.Core`, which never references Godot.**
 
-* `src/Siomaian.Core/` — 20 plain C# files holding 39 types (customers, stall, days, saving).
-  Because it has no engine dependency, it builds and runs its 416 automated
+* `src/Siomaian.Core/` — 19 plain C# files holding 39 types (customers, stall, days, saving).
+  Because it has no engine dependency, it builds and runs its 415 automated
   tests anywhere, including GitHub Actions CI on Linux.
 * `game/` — the Godot project. Its ten view scripts (`game/views/`) only draw
   and forward input; `game/controllers/GameController.cs` composes the logic
@@ -32,8 +32,9 @@ rules live in `Siomaian.Core`, which never references Godot.**
 The Core sources are compiled *into* the game assembly
 (`game/Siomaian.csproj` uses a `<Compile Include="..\src\Siomaian.Core\**">`
 link instead of shipping a separate DLL). Note that Windows Smart App Control
-on our development laptop blocks the standalone exported build, so on that
-machine the game runs through the Godot editor instead.
+on our development laptop blocks the standalone exported build, so the
+verified way to run the game is through the Godot 4.7.2 .NET runtime (the
+editor, or `--path game`).
 
 The pattern throughout is: **the display asks, the logic decides, the display
 shows.** Example — serving a customer: `MainView.ServeCoreSlot` only forwards
@@ -111,8 +112,8 @@ Shift+right-click boat = discard plate · **Esc** = pause menu.
 
 ## 4. Testing and quality
 
-* **416 automated test cases** (301 `[Fact]` + 32 `[Theory]` with 115
-  `[InlineData]` rows) across 21 xUnit classes in `tests/Siomaian.Core.Tests`,
+* **415 automated test cases** (300 `[Fact]` + 32 `[Theory]` with 115
+  `[InlineData]` rows) across 20 xUnit classes in `tests/Siomaian.Core.Tests`,
   from single classes (wallet, steamer, plates) to a full-week integration
   scenario proving the rent math ends in a win.
 * GitHub Actions (`.github/workflows/tests.yml`) runs `dotnet test

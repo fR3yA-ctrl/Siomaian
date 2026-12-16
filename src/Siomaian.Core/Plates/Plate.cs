@@ -1,4 +1,3 @@
-
 using System.Collections.Generic;
 using System.Linq;
 
@@ -64,36 +63,35 @@ public class Plate
             && HasChiliSauce == requiresChiliSauce;
     }
 
-
-internal bool TryRemoveSiomai(
-    int index,
-    out CookingState state)
-{
-    state = default;
-
-    if (IsServed ||
-        index < 0 ||
-        index >= _siomai.Count)
+    internal bool TryRemoveSiomai(
+        int index,
+        out CookingState state)
     {
-        return false;
+        state = default;
+
+        if (IsServed ||
+            index < 0 ||
+            index >= _siomai.Count)
+        {
+            return false;
+        }
+
+        state = _siomai[index];
+
+        _siomai.RemoveAt(index);
+
+        return true;
     }
 
-    state = _siomai[index];
+    internal bool TryRemoveCalamansi()
+    {
+        if (IsServed || CalamansiCount == 0)
+            return false;
 
-    _siomai.RemoveAt(index);
+        CalamansiCount--;
 
-    return true;
-}
-
-internal bool TryRemoveCalamansi()
-{
-    if (IsServed || CalamansiCount == 0)
-        return false;
-
-    CalamansiCount--;
-
-    return true;
-}
+        return true;
+    }
 
     internal bool TryRemoveSoySauce()
     {
@@ -114,5 +112,4 @@ internal bool TryRemoveCalamansi()
 
         return true;
     }
-
 }

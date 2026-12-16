@@ -3,7 +3,9 @@ using Godot;
 namespace Siomaian.Views;
 
 /// <summary>
-/// Display-only customer actor for the main service view.
+/// How one customer looks on screen: walking, reacting and their patience
+/// meter. Display only: the core Customer decides the order and patience,
+/// and MainView passes the meter's value in with <see cref="ShowMeter"/>.
 /// </summary>
 public partial class CustomerView : Node2D
 {
@@ -11,23 +13,17 @@ public partial class CustomerView : Node2D
     private const int FrameWidth = 32;
     private const int FrameHeight = 48;
 
-    /// <summary>Raised once when patience reaches 0 while waiting for service.</summary>
-    public event Action<CustomerView>? RanOutOfPatience;
-
     private readonly Queue<Vector2> _waypoints = new();
 
     private Texture2D? _texture;
     private Color _tint = Colors.White;
     private float _speed = 40f;
-    private float _maxPatience = 15f;
 
     private Sprite2D _sprite = null!;
     private ColorRect _barBack = null!;
     private ColorRect _barFill = null!;
 
-    private float _patience;
     private float _walkTime;
-    private bool _hasAcceptedOrder;
     private bool _isLeaving;
 
     /// <summary>True while the customer still has points to walk to.</summary>
@@ -37,18 +33,15 @@ public partial class CustomerView : Node2D
     /// Call before adding the customer to the scene. <paramref name="tint"/>
     /// colours the sprite, so a regular looks the same on every visit.
     /// </summary>
-    public void Setup(Texture2D texture, float speed, float maxPatience, Color? tint = null)
+    public void Setup(Texture2D texture, float speed, Color? tint = null)
     {
         _texture = texture;
         _speed = speed;
-        _maxPatience = maxPatience;
         _tint = tint ?? Colors.White;
     }
 
     public override void _Ready()
     {
-        _patience = _maxPatience;
-
         // The node's position is the customer's FEET (bottom centre of the
         // sprite), so growing and y-sorting both happen around the feet.
         // Sprite sheet: frame 0 = idle, frame 1 = happy.
@@ -89,18 +82,6 @@ public partial class CustomerView : Node2D
         foreach (Vector2 point in points)
             _waypoints.Enqueue(point);
     }
-
-    /// <summary>Starts the customer's patience clock when their order is accepted.</summary>
-    public void BeginPatience()
-    {
-        if (_isLeaving || _hasAcceptedOrder)
-            return;
-
-        _hasAcceptedOrder = true;
-        _patience = _maxPatience;
-        _barBack.Visible = true;
-    }
-
 
     public void ShowMeter(int percentage)
     {
@@ -156,7 +137,6 @@ public partial class CustomerView : Node2D
         WalkTo(path);
     }
 
-    
     public void LeaveNeutral(params Vector2[] path)
     {
         _isLeaving = true;
@@ -170,7 +150,6 @@ public partial class CustomerView : Node2D
         WalkTo(path);
     }
 
-
     /// <summary>True if a screen point is on this customer's body.</summary>
     public bool ContainsGlobalPoint(Vector2 point) =>
         new Rect2(-FrameWidth / 2, -FrameHeight, FrameWidth, FrameHeight).HasPoint(ToLocal(point));
@@ -180,7 +159,6 @@ public partial class CustomerView : Node2D
         float dt = (float)delta;
         Move(dt);
         UpdateDepth();
-        DrainPatience(dt);
     }
 
     private void Move(float dt)
@@ -219,23 +197,5 @@ public partial class CustomerView : Node2D
         // Keep the patience bar the same size on screen, just above the head.
         _barBack.Scale = Vector2.One / scale;
         _barBack.Position = new Vector2(-(BarWidth + 2) / 2 / scale, -FrameHeight - 7 / scale);
-    }
-
-    
-    
-    
-    private void DrainPatience(float dt)
-    {
-        if (!_hasAcceptedOrder || _isLeaving)
-            return;
-
-        _patience = Mathf.Max(0, _patience - dt);
-
-        float ratio = _patience / _maxPatience;
-
-        SetBarRatio(ratio);
-
-        if (_patience <= 0)
-            RanOutOfPatience?.Invoke(this);
     }
 }

@@ -11,9 +11,11 @@ see the **Actions** tab or the check mark next to each commit.
 They don't run on the main development laptop because Windows Smart App
 Control blocks locally built test files.
 
-**Latest result:** 416 passed, 0 failed, 0 skipped. This is the GitHub Actions
-run for pull request #2 at commit `7c856f5`, the latest commit on
-`feature/service-loop`.
+**Latest GitHub Actions result:** 415 passed, 0 failed, 0 skipped, on
+2026-12-13 for pull request #5 at commit `fa284ac` (the submission cleanup).
+The suite has 415 test cases: 300 `[Fact]` tests and 115 `[InlineData]` rows of
+32 `[Theory]` tests. The previous run, on `main` at commit `3e32a64`, had 416;
+the cleanup removed one leftover setup test (`SetupCheckTests`).
 
 | Test file | What it covers |
 |---|---|
@@ -25,7 +27,6 @@ run for pull request #2 at commit `7c856f5`, the latest commit on
 | `DayManagerTests`, `WeekTotalsTests` | Prep → Open → Close, the five days, Friday's rent and the endings |
 | `CheckpointTests`, `CheckpointFileTests` | Saving and loading, and rejecting damaged, missing or unknown-version save data |
 | `WeekScenarioTests` | A whole week played through the core classes (8 average customers a day), checking that a careful player can pay the rent |
-| `SetupCheckTests` | Leftover check from the project setup (see Known limitations) |
 
 `WeekScenarioTests` plays the week through the core classes only, without
 Godot or a player. It checks the game's balance, not the game's screens.
@@ -70,6 +71,27 @@ include only the days actually played, so they don't show what a real week
 earns. A natural five-day playthrough from Monday to Friday has **not** been
 recorded.
 
+### Scripted playthrough of Monday (2026-12-13)
+
+After the submission cleanup removed the unused prototype service loop, a
+second temporary test (also not committed) played a complete Monday through
+the game's own click handlers, in a copy of the project with its own save
+folder. It ran headless in Godot 4.7.2 at 8× speed:
+
+- New Game, tutorial, then all of Monday's prep: two steamer batches into the
+  tray, calamansi sliced, soy sauce refilled by holding the bottle.
+- The whole 3-minute service: 12 customers, all orders taken and served
+  correctly, with ingredients added by clicking stations, by dragging onto a
+  boat and directly; calamansi and soy restocked during service.
+- End of day: the summary appeared and the autosave was written for Tuesday
+  with the right wallet and reputation.
+- Next Day, then Escape → Main Menu → Confirm → Continue: Tuesday's prep
+  resumed with the saved wallet, reputation, stock and friendships.
+
+All 35 checks passed, with no Godot errors or warnings, both before and after
+the cleanup (commit `8e9e0ca`). It is scripted input, not a person playing:
+it does not judge how the game looks or feels.
+
 ## Manual play tests
 
 Only play tests with a record (in the commit history, the AI usage log or the
@@ -85,7 +107,7 @@ smoke test log) are listed. Add other play sessions here.
 
 | Limitation | Notes |
 |---|---|
-| No recorded natural full-week playthrough | See the staged scenarios above. Recommended before the final demo. |
+| No recorded natural full-week playthrough | See the staged scenarios above. Monday has been played in full (smoke tests of 2026-12-11 and 2026-12-13); Tuesday to Friday only through staged saves. |
 | Godot views have no automated tests | Only the core is unit tested. The views were checked by the smoke test and by playing. |
 | Progress during a day is not saved | Quitting mid-day resumes from the start of that day's preparation, by design. |
 | Menu backgrounds | The main menu shows a fresh Monday stall behind it, even when the save is for a later day. |
@@ -93,7 +115,6 @@ smoke test log) are listed. Add other play sessions here.
 | Day-end panel height | The day-end panel is tall. |
 | Steamer label during transfer | The steamer shows EMPTY while its siomai are still flying to the tray. |
 | Standalone Windows export blocked by Smart App Control | On the development laptop, the exported `Siomaian.exe` fails with ".NET: Failed to get GodotPlugins initialization function pointer". Windows' Code Integrity log (events 3033, 3077, 3118) shows Smart App Control blocking the unsigned `Siomaian.dll`. Debug and embedded-DLL exports are blocked too. The export itself was generated successfully from a clean clone of `6c7b26f`, but it has not been launched successfully on any machine. The game runs through the signed Godot runtime instead: `Godot_v4.7.2-stable_mono_win64.exe --path <repository>\game`, verified on 2026-12-11 (main menu shown, save loaded). |
-| `SetupCheck` | `src/Siomaian.Core/SetupCheck.cs` and its test are leftovers from setup, marked temporary in their own comments. |
 
 ## Known bugs
 
