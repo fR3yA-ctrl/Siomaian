@@ -1,4 +1,3 @@
-
 using System;
 
 namespace Siomaian.Core;
@@ -21,7 +20,6 @@ public abstract class PrepTask
     }
 }
 
-
 // ========================================
 // CALAMANSI
 // ========================================
@@ -41,15 +39,15 @@ public class SliceCalamansiTask : PrepTask
     }
 
     public override void Perform()
-{
-    if (_calamansi.IsFull)
-        return;
-
-    if (_inventory.TryConsume("Calamansi", 1))
     {
-        _calamansi.Add(2);
+        if (_calamansi.IsFull)
+            return;
+
+        if (_inventory.TryConsume("Calamansi", 1))
+        {
+            _calamansi.Add(2);
+        }
     }
-}
 
     public override bool IsComplete()
     {
@@ -59,7 +57,6 @@ public class SliceCalamansiTask : PrepTask
             || _inventory.GetQuantity("Calamansi") == 0;
     }
 }
-
 
 // ========================================
 // SOY SAUCE
@@ -131,7 +128,6 @@ public class RefillSoySauceTask : PrepTask
             || _inventory.GetQuantity("SoySauce") == 0;
     }
 }
-
 
 // ========================================
 // STEAMING SIOMAI

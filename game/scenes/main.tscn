@@ -83,7 +83,7 @@ offset_right = 472.0
 offset_bottom = 13.0
 theme_override_colors/font_color = Color(1, 0.96, 0.88, 1)
 theme_override_font_sizes/font_size = 8
-text = "Space prep   Enter serve   N add   A auto"
+text = "Click the stations to prepare · Esc: pause"
 horizontal_alignment = 2
 
 [node name="InteractionPanel" type="ColorRect" parent="." unique_id=952409432]
@@ -99,7 +99,7 @@ offset_right = 472.0
 offset_bottom = 28.0
 theme_override_colors/font_color = Color(0.98, 0.9, 0.72, 1)
 theme_override_font_sizes/font_size = 9
-text = "Waiting for the next customer..."
+text = "Prepare your stall before opening."
 [node name="OrderLabel" type="Label" parent="." unique_id=995460874]
 offset_left = 8.0
 offset_top = 27.0
@@ -107,7 +107,7 @@ offset_right = 280.0
 offset_bottom = 38.0
 theme_override_colors/font_color = Color(0.96, 0.96, 0.9, 1)
 theme_override_font_sizes/font_size = 9
-text = "Order: --"
+text = "Stock: --"
 [node name="PrepLabel" type="Label" parent="." unique_id=461169952]
 offset_left = 286.0
 offset_top = 27.0
@@ -115,5 +115,5 @@ offset_right = 472.0
 offset_bottom = 38.0
 theme_override_colors/font_color = Color(0.96, 0.96, 0.9, 1)
 theme_override_font_sizes/font_size = 9
-text = "Prep: idle"
+text = "Wallet -- · Reputation --"
 horizontal_alignment = 2

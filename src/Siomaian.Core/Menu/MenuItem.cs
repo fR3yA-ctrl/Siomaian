@@ -1,4 +1,3 @@
-
 namespace Siomaian.Core;
 
 public abstract class MenuItem

@@ -1,4 +1,3 @@
-
 using System;
 
 namespace Siomaian.Core;
@@ -31,7 +30,7 @@ public class Reputation
             Maximum);
     }
 
-        public void Reset()
+    public void Reset()
     {
         Value = Maximum;
     }

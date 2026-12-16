@@ -28,6 +28,11 @@ TestResults/
 !.vscode/extensions.json
 !.vscode/settings.json
 
+# --- Local art drafts ---
+# Trial sprite sizes made with art-source/tools/make_size_drafts.py.
+# Only the chosen sizes are committed (see docs/art-workflow.md).
+drafts/
+
 # --- Exported game builds ---
 # Share playable builds through GitHub Releases, not commits.
 builds/

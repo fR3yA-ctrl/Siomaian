@@ -1,4 +1,3 @@
-
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -21,7 +20,6 @@ public class Stall
     public Calamansi Calamansi { get; }
 
     public SoySauce SoySauce { get; }
-    
 
     private readonly List<Condiment> _condiments;
 
@@ -29,15 +27,11 @@ public class Stall
 
     private readonly HashSet<Plate> _activePlates = new();
 
-    
-
     public IReadOnlyList<Condiment> Condiments =>
         _condiments.AsReadOnly();
 
     public IReadOnlyList<PrepTask> PrepTasks =>
         _prepTasks.AsReadOnly();
-
-
 
     public SliceCalamansiTask SliceTask { get; }
 
@@ -55,7 +49,7 @@ public class Stall
     /// <summary>Plates can only be put together while the stall is open.</summary>
     public bool CanAssemblePlates =>
         _phase == DayPhase.Open;
-        
+
     public bool CanPurchaseSupplies =>
         _phase == DayPhase.Prep;
 
@@ -102,9 +96,8 @@ public class Stall
             RefillTask,
             SteamTask
         };
-        
-        SupplyShop = new SupplyShop(this);
 
+        SupplyShop = new SupplyShop(this);
     }
 
     public static Stall CreateNewGame()
@@ -159,7 +152,6 @@ public class Stall
             task.Update(deltaTime);
         }
     }
-
 
     /// <summary>
     /// Adds one siomai to the plate: from the serving tray first, otherwise
@@ -234,8 +226,6 @@ public class Stall
         return moved;
     }
 
-
-    
     public bool AddCalamansiToPlate(Plate plate)
     {
         if (!CanAssemblePlates || plate.IsServed)
@@ -285,7 +275,6 @@ public class Stall
 
         return true;
     }
-
 
     // ---------- Putting items back from a plate (Open only) ----------
     // A served plate can't be changed (Plate checks IsServed), and each
@@ -347,7 +336,6 @@ public class Stall
         return plate.TryRemoveChiliSauce();
     }
 
-    
     public decimal CalculatePrice(int siomaiCount)
     {
         if (siomaiCount < 0)
@@ -380,19 +368,19 @@ public class Stall
     // used in the order they arrived. Emptied by ResetPreparation.
 
     private readonly Queue<CookingState> _servingTray
-    = new();
+        = new();
 
     public int TraySiomaiCount =>
-    _servingTray.Count;
+        _servingTray.Count;
 
     public int TrayAvailableSpace =>
-    TrayCapacity - _servingTray.Count;
+        TrayCapacity - _servingTray.Count;
 
     public bool IsTrayFull =>
-    _servingTray.Count >= TrayCapacity;
+        _servingTray.Count >= TrayCapacity;
 
     public IReadOnlyList<CookingState> TraySiomai =>
-    Array.AsReadOnly(_servingTray.ToArray());
+        Array.AsReadOnly(_servingTray.ToArray());
 
     public bool DiscardTraySiomai(int index)
     {
@@ -438,7 +426,6 @@ public class Stall
         plate.TryRemoveChiliSauce();
     }
 
-
     public bool DiscardPlate(Plate plate)
     {
         if (!CanAssemblePlates || plate.IsServed)
@@ -448,7 +435,4 @@ public class Stall
 
         return true;
     }
-
-    
-
 }

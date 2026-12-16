@@ -601,10 +601,8 @@ classDiagram
 
     class CustomerView {
         +bool IsMoving
-        +event RanOutOfPatience
-        +Setup(Texture2D texture, float speed, float maxPatience, Color tint) void
+        +Setup(Texture2D texture, float speed, Color tint) void
         +WalkTo(Vector2[] points) void
-        +BeginPatience() void
         +ShowMeter(int percentage) void
         +HideMeter() void
         +React(bool happy) void
