@@ -32,8 +32,9 @@ rules live in `Siomaian.Core`, which never references Godot.**
 The Core sources are compiled *into* the game assembly
 (`game/Siomaian.csproj` uses a `<Compile Include="..\src\Siomaian.Core\**">`
 link instead of shipping a separate DLL). Note that Windows Smart App Control
-on our development laptop blocks the standalone exported build, so on that
-machine the game runs through the Godot editor instead.
+on our development laptop blocks the standalone exported build, so the
+verified way to run the game is through the Godot 4.7.2 .NET runtime (the
+editor, or `--path game`).
 
 The pattern throughout is: **the display asks, the logic decides, the display
 shows.** Example — serving a customer: `MainView.ServeCoreSlot` only forwards

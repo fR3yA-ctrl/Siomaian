@@ -100,7 +100,7 @@ where you extracted Godot):
 ```powershell
 $godot = "C:\Tools\Godot\Godot_v4.7.2-stable_mono_win64_console.exe"
 & $godot --headless --path game --import   # first time only: import the sprites
-dotnet build game/Siomaian.sln             # build the C# code
+dotnet build game/Siomaian.csproj          # build the C# code
 & $godot --path game                       # start the game
 ```
 
@@ -140,9 +140,20 @@ days and rent, regulars and saving, including a whole week played through the
 core classes.
 
 ```bash
-dotnet test tests/Siomaian.Core.Tests     # run the tests
-dotnet build game/Siomaian.sln            # build the game and the core
+dotnet build game/Siomaian.csproj                 # build the game (includes the core's source)
+dotnet build src/Siomaian.Core/Siomaian.Core.csproj  # build the core library on its own
+dotnet test tests/Siomaian.Core.Tests             # build and run the tests
 ```
+
+These three commands were checked on 2026-12-16 with the .NET 10.0.400 SDK.
+Build the projects directly, as above. Godot's `game/Siomaian.sln` also builds
+in its default Debug configuration, but it has no `Release` configuration, so
+`dotnet build game/Siomaian.sln -c Release` fails with error MSB4126. It also
+leaves the test project out of the build.
+
+On a Windows PC with Smart App Control turned on, `dotnet test` builds the tests
+but can't run them (see [Troubleshooting](#troubleshooting)); that is not a
+failing test.
 
 The tests also run on GitHub Actions for every pull request and every push to
 `main` (see the badge above and the **Actions** tab). The Godot screens are
@@ -219,10 +230,12 @@ On Windows the file is
 - A natural Monday-to-Friday playthrough has not been recorded. Monday was
   played in full by scripted tests; the other days and the endings were checked
   with edited saves. See [testing notes](docs/testing-notes.md).
-- A standalone Windows export (`Siomaian.exe`) can be built, but it has not
-  been run successfully: on the development laptop, Windows Smart App Control
-  blocks the game's unsigned C# library. Run the game through Godot as shown
-  above.
+- **No standalone Windows build is provided.** A Windows export
+  (`Siomaian.exe`) can be generated, but it has not been run successfully on
+  any machine: on the development laptop, Windows Smart App Control blocks the
+  game's unsigned C# library (`Siomaian.dll`). The verified way to run the game
+  is through the Godot 4.7.2 .NET runtime, from the editor or with
+  `--path game`, as shown in [Running the game](#running-the-game).
 
 ## Troubleshooting
 
@@ -262,7 +275,9 @@ Kurt Michael Florentino. BS Computer Science, University of San Carlos.
 Artwork: see [asset credits](docs/art-workflow.md#asset-credits).
 
 **AI usage.** AI tools (ChatGPT, Codex and Claude) were used for technical
-guidance, implementation help, debugging, testing and documentation. The team
+guidance, implementation help, debugging, testing and documentation. The
+full-size food images were generated with ChatGPT's image generation (see
+[asset credits](docs/art-workflow.md#asset-credits)). The team
 reviewed the results and is responsible for the submitted code. The
 [AI usage log](docs/ai-usage.md) lists each use.
 

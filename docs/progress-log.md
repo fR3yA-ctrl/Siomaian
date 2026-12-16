@@ -43,8 +43,10 @@ after that merge, so it goes to `main` with the submission cleanup.
 | 2026-12-13 | Submission cleanup: removed the unused prototype service loop and setup leftovers, formatting, README and documentation updates | branch `chore/submission-cleanup` |
 
 **Result at `7c856f5`:** 416 core tests passed on GitHub Actions (0 failed,
-0 skipped), and the Godot runtime smoke test passed. See
-[testing-notes.md](testing-notes.md).
+0 skipped), and the Godot runtime smoke test passed.
+**Result after the submission cleanup (`dabbfdb`):** 415 core tests passed on
+GitHub Actions (0 failed, 0 skipped); the cleanup removed one leftover setup
+test. See [testing-notes.md](testing-notes.md).
 
 ## Final feature status
 
